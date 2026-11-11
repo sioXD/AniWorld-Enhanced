@@ -1472,6 +1472,7 @@
 
 		// Track if we've already marked as seen to prevent duplicates
 		let markedAsSeen = false;
+		let prefetchRequested = false;
 
 		// Mark the current episode as seen (send message to parent AniWorld page)
 		function markCurrentEpisodeAsSeen() {
@@ -2025,6 +2026,14 @@
 					const duration = state.player.getDuration();
 					const position = state.player.getPosition();
 					const timeRemaining = duration - position;
+
+					// Ask the parent to warm up the next episode ~2 min before the end.
+					if (!prefetchRequested && duration > 0 && timeRemaining < 120) {
+						prefetchRequested = true;
+						try {
+							window.top.postMessage({ type: "ANISKIP_PREFETCH_NEXT" }, "*");
+						} catch (e) {}
+					}
 
 					// If less than 1 second remaining and we haven't already triggered, go to next episode
 					if (duration > 0 && timeRemaining > 0 && timeRemaining < 1 && !markedAsSeen) {

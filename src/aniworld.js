@@ -391,7 +391,7 @@
 		}
 	}
 
-	async function navigateToEpisodeInPage(targetUrl) {
+	async function navigateToEpisodeInPage(targetUrl, prefetchedHtml = null) {
 		// Preserve locally marked .seen episode badges across the DOM replacement.
 		const seenEpisodeIds = new Set(
 			[...document.querySelectorAll("a.seen[data-episode-id]")]
@@ -399,10 +399,12 @@
 				.filter(Boolean),
 		);
 
-		const response = await fetch(targetUrl, { credentials: "same-origin" });
-		if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-		const html = await response.text();
+		let html = prefetchedHtml;
+		if (!html) {
+			const response = await fetch(targetUrl, { credentials: "same-origin" });
+			if (!response.ok) throw new Error(`HTTP ${response.status}`);
+			html = await response.text();
+		}
 		const nextDom = new DOMParser().parseFromString(html, "text/html");
 
 		for (const selector of EPISODE_DOM_SELECTORS) {
@@ -678,6 +680,33 @@
 		startAutoplayDelivery(intent);
 	}
 
+	// Warm up the next episode while the current one is still playing: page HTML
+	// plus the resolved VOE URL are the slow network steps of an episode switch.
+	const PREFETCH_MAX_AGE_MS = 10 * 60 * 1000;
+	let episodePrefetch = null;
+
+	function prefetchNextEpisode() {
+		const nextInfo = getNextEpisodeUrl();
+		if (!nextInfo || episodePrefetch?.url === nextInfo.url) return;
+
+		const promise = (async () => {
+			const targetUrl = await resolveNextEpisodeUrl(nextInfo);
+			if (!targetUrl) return null;
+			const response = await fetch(targetUrl, { credentials: "same-origin" });
+			if (!response.ok) return null;
+			const html = await response.text();
+			const dom = new DOMParser().parseFromString(html, "text/html");
+			const preferredLanguage = await loadPreferredLanguage();
+			const playerUrl = await resolveRedirectUrl(resolvePlayerUrl(dom, preferredLanguage));
+			return { targetUrl, html, playerUrl, fetchedAt: Date.now() };
+		})().catch((error) => {
+			console.warn("VOE AniSkip: Prefetch failed", error);
+			return null;
+		});
+
+		episodePrefetch = { url: nextInfo.url, promise };
+	}
+
 	// Navigate to next episode
 	async function goToNextEpisode(force = false) {
 		// Manual navigation is independent of automatic next-episode navigation.
@@ -693,27 +722,37 @@
 			return;
 		}
 
-		const targetUrl = await resolveNextEpisodeUrl(nextInfo);
+		let prefetched = null;
+		if (episodePrefetch?.url === nextInfo.url) {
+			prefetched = await episodePrefetch.promise;
+			if (prefetched && Date.now() - prefetched.fetchedAt > PREFETCH_MAX_AGE_MS) prefetched = null;
+		}
+		episodePrefetch = null;
+
+		const targetUrl = prefetched?.targetUrl || (await resolveNextEpisodeUrl(nextInfo));
 		if (!targetUrl) return;
 
 		const intent = createAutoplayIntent(targetUrl, force);
 
-		console.log("VOE AniSkip: Going to next episode:", targetUrl);
+		console.log("VOE AniSkip: Going to next episode:", targetUrl, prefetched ? "(prefetched)" : "");
 
 		// Try the in-page navigation first: it keeps fullscreen and the tab's user
 		// activation alive, which is what lets the next episode start (with sound).
 		let nextDom;
 		try {
-			nextDom = await navigateToEpisodeInPage(targetUrl);
+			nextDom = await navigateToEpisodeInPage(targetUrl, prefetched?.html);
 		} catch (error) {
 			console.error("VOE AniSkip: In-page navigation failed, reloading", error);
 			await hardReloadToEpisode(targetUrl, intent);
 			return;
 		}
 
-		const preferredLanguage = await loadPreferredLanguage();
-		const rawPlayerUrl = resolvePlayerUrl(nextDom, preferredLanguage);
-		const playerUrl = await resolveRedirectUrl(rawPlayerUrl);
+		let playerUrl = prefetched?.playerUrl;
+		if (!playerUrl) {
+			const preferredLanguage = await loadPreferredLanguage();
+			const rawPlayerUrl = resolvePlayerUrl(nextDom, preferredLanguage);
+			playerUrl = await resolveRedirectUrl(rawPlayerUrl);
+		}
 
 		// Arm before navigating the frame so an immediate READY cannot be missed.
 		armAutoplayAfterReady(intent);
@@ -757,6 +796,8 @@
 			console.log("VOE AniSkip: Received fullscreen request from iframe");
 			enterFullscreen(event.source);
 		}
+
+		if (event.data?.type === "ANISKIP_PREFETCH_NEXT") prefetchNextEpisode();
 
 		if (event.data?.type === "ANISKIP_PLAYER_READY") handlePlayerReady(event.source);
 
@@ -923,7 +964,17 @@
 
 	// Check if we should auto-play after a fallback reload.
 	function checkAutoPlay() {
-		if (playerFullscreen) adaptPlayerLayout();
+		if (playerFullscreen) {
+			// A stale flag (window no longer fullscreen) must not leave the layout stuck.
+			if (window.innerHeight >= screen.height * 0.9) {
+				adaptPlayerLayout();
+			} else {
+				playerFullscreen = false;
+				try {
+					sessionStorage.removeItem(FULLSCREEN_FLAG_KEY);
+				} catch (e) {}
+			}
+		}
 		const intent = takeAutoplayIntent();
 		if (!intent) return;
 		console.log("VOE AniSkip: Resuming autoplay after reload");
