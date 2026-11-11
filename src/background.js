@@ -235,8 +235,10 @@ async function injectContentScript(tabId, frameId) {
 	}
 }
 
-// Listen for iframe navigations from AniWorld
-browser.webNavigation.onCompleted.addListener(async (details) => {
+// Listen for iframe navigations from AniWorld. DOMContentLoaded fires well before
+// "completed" (which waits for ads/trackers), so the player gets controlled sooner;
+// injectedFrames de-duplicates the second event.
+async function handleSubframeNavigation(details) {
 	// Only care about subframes (iframes)
 	if (details.frameId === 0) return;
 
@@ -269,7 +271,10 @@ browser.webNavigation.onCompleted.addListener(async (details) => {
 	} catch (error) {
 		// Tab might have been closed
 	}
-});
+}
+
+browser.webNavigation.onDOMContentLoaded.addListener(handleSubframeNavigation);
+browser.webNavigation.onCompleted.addListener(handleSubframeNavigation);
 
 // Clean up injected frames when tab is closed or navigated
 browser.tabs.onRemoved.addListener((tabId) => {

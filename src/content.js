@@ -18,6 +18,31 @@
 
 	let isUnloading = false;
 
+	// While the frame navigates to the next episode by itself, the fresh player
+	// would show its big "play" icon until playback starts. Hide it for that
+	// window; the flag lives in sessionStorage so the new document sees it.
+	const AUTO_NAV_KEY = "aniskipAutoNav";
+	let autoNavStyle = null;
+
+	function hideAutoNavStyle() {
+		autoNavStyle?.remove();
+		autoNavStyle = null;
+		try {
+			sessionStorage.removeItem(AUTO_NAV_KEY);
+		} catch (e) {}
+	}
+
+	try {
+		const startedAt = Number(sessionStorage.getItem(AUTO_NAV_KEY));
+		if (startedAt && Date.now() - startedAt < 20000) {
+			autoNavStyle = document.createElement("style");
+			autoNavStyle.textContent =
+				".jw-display-icon-container, .jw-icon-display, .jw-display { opacity: 0 !important; } body { background: #000 !important; }";
+			(document.head || document.documentElement).appendChild(autoNavStyle);
+			setTimeout(hideAutoNavStyle, 12000);
+		}
+	} catch (e) {}
+
 	// Self-navigation: the parent asks this frame to load the next episode itself.
 	// A same-origin navigation initiated from inside the frame carries the user
 	// activation over, so the next episode can start unmuted. Registered here,
@@ -32,6 +57,9 @@
 				const parsed = new URL(event.data.url, window.location.href);
 				if (parsed.protocol === "https:" || parsed.protocol === "http:") {
 					isUnloading = true;
+					try {
+						sessionStorage.setItem(AUTO_NAV_KEY, String(Date.now()));
+					} catch (e) {}
 					window.location.href = parsed.href;
 				}
 			} catch (e) {}
@@ -1753,6 +1781,7 @@
 		}
 
 		function sendAutoplayAck(id, started, muted) {
+			if (started) hideAutoNavStyle();
 			if (isUnloading) return;
 			try {
 				window.top.postMessage({ type: "ANISKIP_AUTOPLAY_ACK", id, started, muted }, "*");
