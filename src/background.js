@@ -311,6 +311,9 @@ browser.webNavigation.onCommitted.addListener(async (details) => {
 // Remove autoplay flags left behind by older versions of the extension.
 browser.storage.local.remove(["autoPlayNextFlag", "shouldAutoPlay", "autoPlayTimestamp", "timestamp"]);
 
+// Window state before we switched it to fullscreen, per window id.
+const windowPreviousState = new Map();
+
 // Message handler
 browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 	const handleAsync = async () => {
@@ -320,8 +323,28 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 			case "resolveRedirectUrl":
 				try {
-					const response = await fetch(message.url, { redirect: "follow" });
-					return { url: response.url };
+					let currentUrl = message.url;
+					for (let hop = 0; hop < 3; hop++) {
+						const response = await fetch(currentUrl, { redirect: "follow", credentials: "include" });
+						currentUrl = response.url || currentUrl;
+
+						const contentType = response.headers.get("content-type") || "";
+						if (!contentType.includes("text/html")) break;
+
+						const html = await response.text();
+						const jsMatch =
+							/(?:window\.)?location(?:\.href)?\s*=\s*['"](https?:\/\/[^'"]+)['"]/i.exec(html) ||
+							/window\.location\.replace\(\s*['"](https?:\/\/[^'"]+)['"]\s*\)/i.exec(html) ||
+							/<meta[^>]+http-equiv=['"]?refresh['"]?[^>]+content=['"][^'"]*url=['"]?([^'">\s]+)/i.exec(
+								html,
+							);
+						if (!jsMatch?.[1]) break;
+
+						const nextHop = new URL(jsMatch[1], currentUrl).href;
+						if (nextHop === currentUrl) break;
+						currentUrl = nextHop;
+					}
+					return { url: currentUrl };
 				} catch (error) {
 					return { error: error.message };
 				}
@@ -356,6 +379,28 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 				const updatedCache = { ...(existingCache.animeCache || {}), ...message.cache };
 				await browser.storage.local.set({ animeCache: updatedCache });
 				return { success: true };
+
+			case "setWindowFullscreen":
+				// Browser-window fullscreen needs no user gesture and survives the
+				// player frame navigating to the next episode (DOM fullscreen does not).
+				try {
+					const windowId = sender.tab?.windowId;
+					if (windowId === undefined) return { error: "No window" };
+					if (message.fullscreen) {
+						const current = await browser.windows.get(windowId);
+						if (current.state !== "fullscreen") {
+							windowPreviousState.set(windowId, current.state);
+							await browser.windows.update(windowId, { state: "fullscreen" });
+						}
+					} else {
+						const previous = windowPreviousState.get(windowId) || "normal";
+						windowPreviousState.delete(windowId);
+						await browser.windows.update(windowId, { state: previous });
+					}
+					return { success: true };
+				} catch (error) {
+					return { error: error.message };
+				}
 
 			case "injectIntoFrame":
 				// Request from AniWorld script to inject into a specific frame

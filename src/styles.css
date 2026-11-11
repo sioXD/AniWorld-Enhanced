@@ -134,6 +134,7 @@
 	pointer-events: none;
 }
 
+#aniskip-container.aniskip-fullscreen #aniskip-speed-control,
 :fullscreen #aniskip-speed-control,
 :-webkit-full-screen #aniskip-speed-control,
 :-moz-full-screen #aniskip-speed-control {
@@ -226,18 +227,21 @@
 }
 
 /* Fullscreen adjustments */
+#aniskip-container.aniskip-fullscreen .aniskip-toggle-btn,
 :fullscreen .aniskip-toggle-btn,
 :-webkit-full-screen .aniskip-toggle-btn,
 :-moz-full-screen .aniskip-toggle-btn {
 	top: 16px;
 }
 
+#aniskip-container.aniskip-fullscreen #aniskip-skip-button,
 :fullscreen #aniskip-skip-button,
 :-webkit-full-screen #aniskip-skip-button,
 :-moz-full-screen #aniskip-skip-button {
 	bottom: 90px;
 }
 
+#aniskip-container.aniskip-fullscreen #aniskip-panel,
 :fullscreen #aniskip-panel,
 :-webkit-full-screen #aniskip-panel,
 :-moz-full-screen #aniskip-panel {

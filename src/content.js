@@ -16,13 +16,25 @@
 		return;
 	}
 
+	let isUnloading = false;
+
 	// Self-navigation: the parent asks this frame to load the next episode itself.
 	// A same-origin navigation initiated from inside the frame carries the user
 	// activation over, so the next episode can start unmuted. Registered here,
 	// before the player is initialized, so it works on a not-yet-ready frame.
 	window.addEventListener("message", (event) => {
-		if (event.data?.type === "ANISKIP_NAVIGATE_TO" && typeof event.data.url === "string") {
-			window.location.href = event.data.url;
+		if (
+			event.data?.type === "ANISKIP_NAVIGATE_TO" &&
+			typeof event.data.url === "string" &&
+			(event.source === window.top || event.source === window.parent)
+		) {
+			try {
+				const parsed = new URL(event.data.url, window.location.href);
+				if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+					isUnloading = true;
+					window.location.href = parsed.href;
+				}
+			} catch (e) {}
 		}
 	});
 
@@ -73,6 +85,8 @@
 			currentVideoId: null,
 			animeInfo: null,
 			settings: { ...DEFAULT_SETTINGS },
+			settingsLoaded: false,
+			topFullscreen: false,
 			ui: { container: null, skipButton: null, panel: null, nextEpisodeButton: null, syncWithPlayerControls: null },
 			nextEpisodeAvailable: false,
 			skippedSegments: new Set(),
@@ -518,7 +532,7 @@
 
 			// Apply theme class based on settings
 			const theme = state.settings?.uiTheme || DEFAULT_SETTINGS.uiTheme;
-			container.className = `theme-${theme}`;
+			container.className = `theme-${theme}${state.topFullscreen ? " aniskip-fullscreen" : ""}`;
 
 			container.innerHTML = `
       <div id="aniskip-skip-button" class="aniskip-button aniskip-hidden">
@@ -620,6 +634,7 @@
 						document.body.appendChild(container);
 					}
 				}
+				updateFullscreenButtonState();
 			}
 
 			document.addEventListener("fullscreenchange", handleFullscreenChange);
@@ -637,6 +652,7 @@
 				const shouldHide = controlsHidden || controlbarHidden;
 
 				mountNextEpisodeButton();
+				setupFullscreenButton();
 
 				if (nextEpisodeBtn) {
 					const showNext = shouldShowNextEpisodeButton();
@@ -718,7 +734,21 @@
 						e.stopPropagation();
 						return;
 					}
-					if (!isInsideContainer(e)) return;
+					if (!isInsideContainer(e)) {
+						if (e.key === "Escape" && state.topFullscreen) {
+							requestFullscreen();
+							return;
+						}
+						if (!e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat && (e.key === "f" || e.key === "F")) {
+							const tag = e.target?.tagName;
+							if (tag !== "INPUT" && tag !== "TEXTAREA" && !e.target?.isContentEditable) {
+								e.preventDefault();
+								e.stopImmediatePropagation();
+								requestFullscreen();
+							}
+						}
+						return;
+					}
 					if (e.key === "Enter" && e.target.id === "aniskip-search-input") searchAnime();
 					e.stopPropagation();
 				},
@@ -778,6 +808,10 @@
 
 			if (state.settings.showSpeedControl) {
 				container.querySelector("#aniskip-speed-control").classList.remove("aniskip-hidden");
+			}
+
+			if (autoplay.activeHintKind) {
+				showAutoplayHint(autoplay.activeHintKind);
 			}
 
 			return container;
@@ -1468,27 +1502,39 @@
 			}
 		}
 
-		// Redirect the JWPlayer fullscreen button to the parent document. If the
-		// frame is still in its own fullscreen (legacy state), exit that first.
-		function setupFullscreenButton() {
+		function updateFullscreenButtonState() {
 			const jwFullscreenBtn = document.querySelector(".jw-icon-fullscreen");
-			if (!jwFullscreenBtn || jwFullscreenBtn.dataset.aniskipBound) return;
-			jwFullscreenBtn.dataset.aniskipBound = "1";
-
-			jwFullscreenBtn.addEventListener(
-				"click",
-				async (event) => {
-					event.preventDefault();
-					event.stopImmediatePropagation();
-					if (document.fullscreenElement) {
-						try {
-							await document.exitFullscreen();
-						} catch (e) {}
-					}
-					requestFullscreen();
-				},
-				true,
+			if (!jwFullscreenBtn) return;
+			const isFullscreen = Boolean(
+				state.topFullscreen || document.fullscreenElement || document.webkitFullscreenElement,
 			);
+			jwFullscreenBtn.classList.toggle("jw-off", isFullscreen);
+		}
+
+		// Route every fullscreen click to the parent document. A window-level capture
+		// listener sees the event before JWPlayer's own handlers (which would try to
+		// enter iframe fullscreen), however often JWPlayer re-renders its controls.
+		let fullscreenRoutingInstalled = false;
+		function setupFullscreenButton() {
+			if (fullscreenRoutingInstalled) return;
+			fullscreenRoutingInstalled = true;
+			const selector = '.jw-icon-fullscreen, .jw-tooltip-fullscreen, [aria-label="Fullscreen" i]';
+
+			["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click", "dblclick"].forEach(
+				(type) => {
+					window.addEventListener(
+						type,
+						(event) => {
+							if (!event.target?.closest?.(selector)) return;
+							event.preventDefault();
+							event.stopImmediatePropagation();
+							if (type === "click") requestFullscreen();
+						},
+						true,
+					);
+				},
+			);
+			updateFullscreenButtonState();
 		}
 
 		// ============================================================
@@ -1502,11 +1548,32 @@
 			mutedBlocked: false,
 			playButtonClicked: false,
 			unmuteArmed: false,
+			activeHintKind: null,
 		};
 
 		const AUTOPLAY_BUDGET_MS = 10 * 1000;
 		const AUTOPLAY_RETRY_MS = 200;
 		const AUTOPLAY_PLAY_TIMEOUT_MS = 150;
+
+		let settingsLoadPromise = null;
+		async function ensureSettingsLoaded() {
+			if (state.settingsLoaded) return;
+			if (!settingsLoadPromise) {
+				settingsLoadPromise = (async () => {
+					try {
+						const loaded = await browser.runtime.sendMessage({ action: "getSettings" });
+						if (loaded) state.settings = loaded;
+						state.settingsLoaded = true;
+						console.log("VOE AniSkip: Settings loaded", state.settings);
+					} catch (error) {
+						console.error("VOE AniSkip: Failed to load settings:", error);
+					} finally {
+						settingsLoadPromise = null;
+					}
+				})();
+			}
+			await settingsLoadPromise;
+		}
 
 		function delay(ms) {
 			return new Promise((resolve) => setTimeout(resolve, ms));
@@ -1623,9 +1690,12 @@
 		}
 
 		async function runAutoplay(id, force) {
-			if (autoplay.running) return;
+			if (isUnloading || autoplay.running) return;
 			resetAutoplayState(id);
 			if (autoplay.started) return;
+
+			await ensureSettingsLoaded();
+			if (isUnloading) return;
 
 			if (!force && state.settings?.nextEpisode === false) {
 				sendAutoplayAck(id, false, false);
@@ -1637,11 +1707,11 @@
 			const deadline = Date.now() + AUTOPLAY_BUDGET_MS;
 
 			try {
-				while (!state.player && Date.now() < deadline) {
+				while (!state.player && Date.now() < deadline && !isUnloading) {
 					await delay(200);
 				}
 
-				while (Date.now() < deadline && !autoplay.started) {
+				while (Date.now() < deadline && !autoplay.started && !isUnloading) {
 					if (isPlaybackActive()) {
 						onAutoplayStarted(id);
 						return;
@@ -1656,6 +1726,8 @@
 					await delay(AUTOPLAY_RETRY_MS);
 				}
 
+				if (isUnloading) return;
+
 				if (isPlaybackActive()) {
 					onAutoplayStarted(id);
 					return;
@@ -1669,7 +1741,7 @@
 		}
 
 		function onAutoplayStarted(id) {
-			if (autoplay.started) return;
+			if (autoplay.started || isUnloading) return;
 			autoplay.started = true;
 			sendAutoplayAck(id, true, autoplay.mutedByAutoplay);
 
@@ -1680,9 +1752,18 @@
 		}
 
 		function sendAutoplayAck(id, started, muted) {
+			if (isUnloading) return;
 			try {
 				window.top.postMessage({ type: "ANISKIP_AUTOPLAY_ACK", id, started, muted }, "*");
 			} catch (e) {}
+		}
+
+		function performUnmute() {
+			if (autoplay.mutedByAutoplay && isMuted()) {
+				setPlayerMuted(false);
+				autoplay.mutedByAutoplay = false;
+				hideAutoplayHint();
+			}
 		}
 
 		function armUnmute() {
@@ -1693,19 +1774,17 @@
 				document.removeEventListener("pointerup", unmute, true);
 				document.removeEventListener("keydown", unmute, true);
 				await delay(100);
-				if (autoplay.mutedByAutoplay && isMuted()) {
-					setPlayerMuted(false);
-					autoplay.mutedByAutoplay = false;
-					hideAutoplayHint();
-				}
+				performUnmute();
 				autoplay.unmuteArmed = false;
 			};
 
 			document.addEventListener("pointerup", unmute, true);
 			document.addEventListener("keydown", unmute, true);
+			document.getElementById("aniskip-autoplay-hint")?.addEventListener("click", unmute, { once: true });
 		}
 
 		function showAutoplayHint(kind) {
+			autoplay.activeHintKind = kind;
 			const hint = document.getElementById("aniskip-autoplay-hint");
 			if (!hint) return;
 
@@ -1714,11 +1793,14 @@
 			hint.classList.remove("aniskip-hidden");
 
 			if (kind === "blocked") {
-				setTimeout(hideAutoplayHint, 10000);
+				setTimeout(() => {
+					if (autoplay.activeHintKind === "blocked") hideAutoplayHint();
+				}, 10000);
 			}
 		}
 
 		function hideAutoplayHint() {
+			autoplay.activeHintKind = null;
 			const hint = document.getElementById("aniskip-autoplay-hint");
 			if (hint) hint.classList.add("aniskip-hidden");
 		}
@@ -1727,8 +1809,26 @@
 			if (event.data?.type === "ANISKIP_AUTO_PLAY") {
 				runAutoplay(String(event.data.id || ""), event.data.force === true);
 			}
+			if (event.data?.type === "ANISKIP_UNMUTE") {
+				performUnmute();
+			}
 			if (event.data?.type === "ANISKIP_NEXT_EPISODE_AVAILABLE") {
 				setNextEpisodeAvailability(event.data.available);
+			}
+			if (event.data?.type === "ANISKIP_FULLSCREEN_STATE") {
+				state.topFullscreen = event.data.fullscreen === true;
+				const container = document.getElementById("aniskip-container");
+				if (container) {
+					container.classList.toggle("aniskip-fullscreen", state.topFullscreen);
+				}
+				updateFullscreenButtonState();
+			}
+			if (event.data?.type === "ANISKIP_FALLBACK_FULLSCREEN") {
+				const target = document.querySelector(".jwplayer, .jw-wrapper") || document.documentElement;
+				const request = target.requestFullscreen || target.webkitRequestFullscreen;
+				if (request) {
+					request.call(target).catch(() => {});
+				}
 			}
 		});
 
@@ -1809,17 +1909,13 @@
 
 		// Initialize
 		async function init() {
-			if (state.initialized) return;
+			if (state.initialized || isUnloading) return;
 			state.initialized = true;
 
 			console.log("VOE AniSkip: Initializing...");
 
-			try {
-				state.settings = await browser.runtime.sendMessage({ action: "getSettings" });
-				console.log("VOE AniSkip: Settings loaded", state.settings);
-			} catch (error) {
-				console.error("VOE AniSkip: Failed to load settings:", error);
-			}
+			await ensureSettingsLoaded();
+			if (isUnloading) return;
 
 			createUI();
 			requestNextEpisodeStatus();
@@ -1828,6 +1924,7 @@
 
 			try {
 				state.player = await waitForPlayer();
+				if (isUnloading) return;
 				console.log("VOE AniSkip: Player ready");
 				updateStatus(getMessage("statusPlayerFound"));
 
@@ -1837,11 +1934,25 @@
 					window.top.postMessage({ type: "ANISKIP_PLAYER_READY" }, "*");
 				} catch (e) {}
 
-				// Hide the "press play" hint once the user (or autoplay) starts.
+				// Hide the "press play" hint once unmuted playback starts, and hide the
+				// "muted" hint once the player is actually unmuted.
+				const handlePlayForHint = () => {
+					if (!autoplay.mutedByAutoplay || !isMuted()) {
+						hideAutoplayHint();
+					}
+				};
+				const handleMuteChange = () => {
+					if (autoplay.mutedByAutoplay && !isMuted()) {
+						autoplay.mutedByAutoplay = false;
+						hideAutoplayHint();
+					}
+				};
 				try {
-					state.player.on("play", hideAutoplayHint);
+					state.player.on("play", handlePlayForHint);
+					state.player.on("mute", handleMuteChange);
 				} catch (e) {}
-				getVideoEl()?.addEventListener("play", hideAutoplayHint);
+				getVideoEl()?.addEventListener("play", handlePlayForHint);
+				getVideoEl()?.addEventListener("volumechange", handleMuteChange);
 
 				// Route the player's fullscreen button to the parent so fullscreen is
 				// anchored in the top document and survives a player src swap.
@@ -1956,7 +2067,9 @@
 				// Update theme class and labels on container
 				const container = document.getElementById("aniskip-container");
 				if (container) {
-					if (message.settings.uiTheme) container.className = `theme-${message.settings.uiTheme}`;
+					if (message.settings.uiTheme) {
+						container.className = `theme-${message.settings.uiTheme}${state.topFullscreen ? " aniskip-fullscreen" : ""}`;
+					}
 					applyPanelTranslations(container);
 				}
 

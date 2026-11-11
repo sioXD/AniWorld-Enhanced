@@ -28,20 +28,64 @@
 		}
 	}
 
-	async function applyPreferredLanguage() {
-		const preferredLang = await loadPreferredLanguage();
-		if (!preferredLang) return;
+	function syncLanguageUI(preferredLang, switchProvider = false) {
+		const langImgs = [...document.querySelectorAll(".changeLanguageBox img[data-lang-key]")];
+		if (langImgs.length > 0) {
+			const availableKeys = langImgs.map((img) => img.dataset.langKey).filter(Boolean);
+			let activeLang =
+				preferredLang && availableKeys.includes(preferredLang)
+					? preferredLang
+					: langImgs.find((img) => img.classList.contains("selectedLanguage"))?.dataset.langKey ||
+						availableKeys[0];
 
-		// Find and click the preferred language button
+			if (activeLang) {
+				const wasAlreadyActive = langImgs.some(
+					(img) => img.classList.contains("selectedLanguage") && img.dataset.langKey === activeLang,
+				);
+
+				langImgs.forEach((img) => {
+					img.classList.toggle("selectedLanguage", img.dataset.langKey === activeLang);
+				});
+
+				document.querySelectorAll(".hosterSiteVideo ul li[data-lang-key]").forEach((li) => {
+					li.style.display = li.dataset.langKey === activeLang ? "block" : "none";
+				});
+
+				if (switchProvider && (!wasAlreadyActive || preferredLang === activeLang)) {
+					const providerLis = [
+						...document.querySelectorAll(`.hosterSiteVideo ul li[data-lang-key="${activeLang}"]`),
+					];
+					let targetBtn = null;
+					for (const li of providerLis) {
+						for (const btn of li.querySelectorAll("div.generateInlinePlayer")) {
+							const name = btn.querySelector("h4")?.textContent?.trim() || "";
+							const href = btn.querySelector("a[href]")?.getAttribute("href") || "";
+							if (/voe/i.test(name) || /voe/i.test(href)) {
+								targetBtn = btn;
+								break;
+							}
+						}
+						if (targetBtn) break;
+					}
+					if (!targetBtn && providerLis[0]) {
+						targetBtn = providerLis[0].querySelector("div.generateInlinePlayer");
+					}
+					targetBtn?.click();
+				}
+				return;
+			}
+		}
+
+		// Legacy fallback for .changemark elements
+		if (!preferredLang) return;
 		const langButtons = document.querySelectorAll(".changemark.changemark-active, .changemark");
 		for (const btn of langButtons) {
 			const langKey = btn.closest("[data-lang-key]")?.dataset.langKey;
 			if (langKey === preferredLang) {
-				// Check if it's not already selected
 				const currentActive = document.querySelector(".changemark.changemark-active");
 				const currentLangKey = currentActive?.closest("[data-lang-key]")?.dataset.langKey;
 
-				if (currentLangKey !== preferredLang) {
+				if (currentLangKey !== preferredLang && switchProvider) {
 					console.log("VOE AniSkip: Applying preferred language:", preferredLang);
 					btn.click();
 				}
@@ -50,13 +94,69 @@
 		}
 	}
 
+	async function applyPreferredLanguage(switchProvider = true) {
+		const preferredLang = await loadPreferredLanguage();
+		if (!preferredLang) {
+			syncLanguageUI(null, false);
+			return;
+		}
+		syncLanguageUI(preferredLang, switchProvider);
+	}
+
+	// Re-bind AniWorld's inline player and language switching handlers after an
+	// in-page outerHTML replacement stripped the original jQuery listeners.
+	function repairEpisodeDomHandlers() {
+		document.querySelectorAll("div.hosterSiteVideo div.generateInlinePlayer").forEach((btn) => {
+			if (btn.dataset.aniskipBound) return;
+			btn.dataset.aniskipBound = "1";
+			btn.addEventListener("click", (ev) => {
+				ev.preventDefault();
+				const parent = btn.closest("[data-link-target]") || btn.parentElement;
+				const linkTarget =
+					parent?.getAttribute("data-link-target") || btn.querySelector("a[href]")?.getAttribute("href");
+				if (!linkTarget) return;
+
+				const hosterTarget = parent?.getAttribute("data-external-embed") === "true";
+				const fakePlayer = document.querySelector(".fakePlayer");
+				const inSiteWebStream = document.querySelector(".inSiteWebStream");
+				const iframe = inSiteWebStream?.querySelector("iframe") || findPlayerIframe();
+
+				if (hosterTarget) {
+					if (fakePlayer) fakePlayer.style.display = "block";
+					if (inSiteWebStream) inSiteWebStream.style.display = "inline-block";
+					if (iframe) iframe.style.display = "none";
+				} else {
+					if (fakePlayer) fakePlayer.style.display = "none";
+					if (inSiteWebStream) inSiteWebStream.style.display = "inline-block";
+					if (iframe) {
+						ensureIframePermissions(iframe);
+						iframe.src = linkTarget;
+						iframe.style.display = "inline-block";
+					}
+				}
+			});
+		});
+
+		document.querySelectorAll(".changeLanguageBox img[data-lang-key]").forEach((img) => {
+			if (img.dataset.aniskipBound) return;
+			img.dataset.aniskipBound = "1";
+			img.addEventListener("click", async () => {
+				const langKey = img.dataset.langKey;
+				if (!langKey) return;
+				await saveSelectedLanguage(langKey);
+				syncLanguageUI(langKey, true);
+			});
+		});
+	}
+
 	// Monitor language changes
 	function setupLanguageObserver() {
 		// Observe clicks on language buttons
 		document.addEventListener("click", async (e) => {
-			const langContainer = e.target.closest("[data-lang-key]");
-			if (langContainer) {
-				const langKey = langContainer.dataset.langKey;
+			const langContainer = e.target.closest(".changeLanguageBox [data-lang-key], .changemark");
+			const keyedEl = langContainer?.closest("[data-lang-key]") || e.target.closest("[data-lang-key]");
+			if (keyedEl && keyedEl.closest(".changeLanguageBox")) {
+				const langKey = keyedEl.dataset.langKey;
 				if (langKey) {
 					await saveSelectedLanguage(langKey);
 				}
@@ -64,7 +164,7 @@
 		});
 
 		// Apply preferred language on page load
-		setTimeout(applyPreferredLanguage, 1000);
+		setTimeout(() => applyPreferredLanguage(true), 1000);
 	}
 
 	// Remove any AniSkip UI elements from the main AniWorld page
@@ -282,8 +382,23 @@
 	];
 
 	let observersInitialized = false;
+	let lastUrl = window.location.href;
+
+	function ensureIframePermissions(iframe) {
+		if (!iframe) return;
+		if (iframe.getAttribute("allow") !== "autoplay; fullscreen") {
+			iframe.setAttribute("allow", "autoplay; fullscreen");
+		}
+	}
 
 	async function navigateToEpisodeInPage(targetUrl) {
+		// Preserve locally marked .seen episode badges across the DOM replacement.
+		const seenEpisodeIds = new Set(
+			[...document.querySelectorAll("a.seen[data-episode-id]")]
+				.map((el) => el.getAttribute("data-episode-id"))
+				.filter(Boolean),
+		);
+
 		const response = await fetch(targetUrl, { credentials: "same-origin" });
 		if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
@@ -296,15 +411,20 @@
 			if (current && next) current.outerHTML = next.outerHTML;
 		}
 
+		seenEpisodeIds.forEach((epId) => {
+			const link = document.querySelector(`a[data-episode-id="${epId}"]`);
+			if (link) link.classList.add("seen");
+		});
+
 		document.title = nextDom.title;
 		history.pushState({}, "", targetUrl);
+		lastUrl = window.location.href;
 
+		repairEpisodeDomHandlers();
+		await applyPreferredLanguage(false);
 		await storeAnimeInfo();
-		applyPreferredLanguage();
-		if (!observersInitialized) {
-			observersInitialized = true;
-			watchForIframes();
-		}
+		watchForIframes();
+		adaptPlayerLayout();
 
 		return nextDom;
 	}
@@ -318,11 +438,17 @@
 		const candidates = languageFiltered.length ? languageFiltered : providers;
 
 		for (const li of candidates) {
+			const liTarget = li.getAttribute("data-link-target");
 			for (const btn of li.querySelectorAll("div.generateInlinePlayer")) {
 				const link = btn.querySelector("a[href]");
+				const rawHref = link?.getAttribute("href") || liTarget || "";
 				const name = link?.querySelector("h4")?.textContent?.trim() || "";
-				if (/voe/i.test(name) || /voe/i.test(link?.href || "")) {
-					return link.href;
+				if ((/voe/i.test(name) || /voe/i.test(rawHref)) && rawHref) {
+					try {
+						return new URL(rawHref, window.location.origin).href;
+					} catch {
+						return rawHref;
+					}
 				}
 			}
 		}
@@ -347,12 +473,13 @@
 	}
 
 	function findPlayerIframe() {
-		return (
+		const iframe =
 			document.querySelector('iframe[src*="voe"]') ||
 			document.querySelector(".inSiteWebStream iframe") ||
 			document.querySelector("#player-iframe") ||
-			document.querySelector("iframe")
-		);
+			document.querySelector("iframe");
+		if (iframe) ensureIframePermissions(iframe);
+		return iframe;
 	}
 
 	function navigatePlayerFrame(url) {
@@ -361,7 +488,7 @@
 
 		// Delegate autoplay permission to the player frame; without this Firefox
 		// refuses unmuted playback on an automatic episode switch.
-		iframe.setAttribute("allow", "autoplay; fullscreen");
+		ensureIframePermissions(iframe);
 
 		try {
 			iframe.contentWindow.postMessage({ type: "ANISKIP_NAVIGATE_TO", url }, "*");
@@ -403,13 +530,40 @@
 			".hosterSiteDirectNav iframe",
 		];
 		selectors.forEach((selector) => {
-			document.querySelectorAll(selector).forEach((iframe) => candidates.add(iframe));
+			document.querySelectorAll(selector).forEach((iframe) => {
+				ensureIframePermissions(iframe);
+				candidates.add(iframe);
+			});
 		});
 		if (candidates.size === 0) {
 			const first = findPlayerIframe();
 			if (first) candidates.add(first);
 		}
 		return [...candidates];
+	}
+
+	let topUnmuteCleanup = null;
+
+	function armTopDocumentUnmute() {
+		topUnmuteCleanup?.();
+
+		const onInteract = () => {
+			topUnmuteCleanup?.();
+			findPlayerIframes().forEach((iframe) => {
+				try {
+					iframe.contentWindow?.postMessage({ type: "ANISKIP_UNMUTE" }, "*");
+				} catch (e) {}
+			});
+		};
+
+		window.addEventListener("pointerup", onInteract, true);
+		window.addEventListener("keydown", onInteract, true);
+
+		topUnmuteCleanup = () => {
+			window.removeEventListener("pointerup", onInteract, true);
+			window.removeEventListener("keydown", onInteract, true);
+			topUnmuteCleanup = null;
+		};
 	}
 
 	// Repeatedly ask the player frame to start playback until it acknowledges.
@@ -436,8 +590,14 @@
 				cleanup();
 				return;
 			}
+			const info = parseAniWorldInfo();
 			findPlayerIframes().forEach((iframe) => {
 				try {
+					if (info) {
+						iframe.contentWindow?.postMessage({ type: "ANISKIP_ANIME_INFO", data: info }, "*");
+					}
+					notifyNextEpisodeAvailability(iframe);
+					notifyFullscreenState(iframe);
 					iframe.contentWindow?.postMessage(
 						{ type: "ANISKIP_AUTO_PLAY", id: intent.id, force: intent.force },
 						"*",
@@ -457,6 +617,9 @@
 			if (!data || data.id !== intent.id) return;
 			if (data.type === "ANISKIP_AUTOPLAY_ACK") {
 				console.log("VOE AniSkip: Autoplay ACK", data.started, data.muted);
+				if (data.started && data.muted) {
+					armTopDocumentUnmute();
+				}
 				cleanup();
 			}
 		};
@@ -477,6 +640,7 @@
 	// After an in-page switch the OLD player document is still briefly alive, so
 	// wait for the new document's ANISKIP_PLAYER_READY before delivering.
 	let pendingAutoplay = null;
+	const PLAYER_READY_TIMEOUT_MS = 15 * 1000;
 
 	function armAutoplayAfterReady(intent) {
 		pendingAutoplay = { intent, started: false };
@@ -486,10 +650,27 @@
 			pendingAutoplay = null;
 			console.warn("VOE AniSkip: Player never became ready, reloading");
 			hardReloadToEpisode(intent.targetUrl, intent);
-		}, 6000);
+		}, PLAYER_READY_TIMEOUT_MS);
 	}
 
-	function handlePlayerReady() {
+	function handlePlayerReady(sourceWindow) {
+		if (sourceWindow) {
+			try {
+				const info = parseAniWorldInfo();
+				if (info) {
+					sourceWindow.postMessage({ type: "ANISKIP_ANIME_INFO", data: info }, "*");
+				}
+				sourceWindow.postMessage(
+					{ type: "ANISKIP_NEXT_EPISODE_AVAILABLE", available: hasNextEpisode() },
+					"*",
+				);
+				sourceWindow.postMessage(
+					{ type: "ANISKIP_FULLSCREEN_STATE", fullscreen: playerFullscreen },
+					"*",
+				);
+			} catch (e) {}
+		}
+
 		if (!pendingAutoplay || pendingAutoplay.started) return;
 		const { intent } = pendingAutoplay;
 		pendingAutoplay.started = true;
@@ -534,14 +715,15 @@
 		const rawPlayerUrl = resolvePlayerUrl(nextDom, preferredLanguage);
 		const playerUrl = await resolveRedirectUrl(rawPlayerUrl);
 
+		// Arm before navigating the frame so an immediate READY cannot be missed.
+		armAutoplayAfterReady(intent);
+
 		if (!playerUrl || !navigatePlayerFrame(playerUrl)) {
+			pendingAutoplay = null;
 			console.warn("VOE AniSkip: Could not resolve/navigate player, reloading");
 			await hardReloadToEpisode(targetUrl, intent);
 			return;
 		}
-
-		// Wait for the fresh player document to announce readiness before delivering.
-		armAutoplayAfterReady(intent);
 	}
 
 	// Track if we're already navigating to prevent duplicates
@@ -573,13 +755,16 @@
 
 		if (event.data && event.data.type === "ANISKIP_REQUEST_FULLSCREEN") {
 			console.log("VOE AniSkip: Received fullscreen request from iframe");
-			enterFullscreen();
+			enterFullscreen(event.source);
 		}
 
-		if (event.data?.type === "ANISKIP_PLAYER_READY") handlePlayerReady();
+		if (event.data?.type === "ANISKIP_PLAYER_READY") handlePlayerReady(event.source);
 
 		if (event.data?.type === "ANISKIP_AUTOPLAY_ACK") {
 			console.log("VOE AniSkip: Autoplay ACK", event.data.started, event.data.muted);
+			if (event.data.started && event.data.muted) {
+				armTopDocumentUnmute();
+			}
 		}
 
 		if (event.data && event.data.type === "ANISKIP_MARK_SEEN") {
@@ -596,32 +781,109 @@
 		}
 	});
 
-	// Mark the current episode as seen (add 'seen' class)
+	// Mark the current episode as seen (add 'seen' class and notify backend)
 	function markCurrentEpisodeAsSeen() {
 		const activeEpisode = document.querySelector("a.active[data-episode-id]");
 		if (activeEpisode) {
+			const episodeId = activeEpisode.getAttribute("data-episode-id");
 			activeEpisode.classList.add("seen");
-			console.log("VOE AniSkip: Marked episode as seen:", activeEpisode.getAttribute("data-episode-id"));
+			console.log("VOE AniSkip: Marked episode as seen:", episodeId);
 			activeEpisode.classList.remove("aniskip-in-progress");
+
+			if (episodeId) {
+				fetch("/ajax/lastseen", {
+					method: "POST",
+					body: `episode=${encodeURIComponent(episodeId)}`,
+					headers: {
+						"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+						"X-Requested-With": "XMLHttpRequest",
+					},
+					credentials: "same-origin",
+				}).catch(() => {});
+			}
 		}
 	}
 
-	// Enter/exit fullscreen on the top document. Keeping the fullscreen element in
-	// the top frame (instead of inside the VOE iframe) means a player src swap on
-	// an episode switch no longer drops fullscreen.
+	// "Fullscreen" is the browser window in fullscreen plus a full-viewport player
+	// layout. Real DOM fullscreen is dropped by Firefox as soon as the player
+	// frame navigates to the next episode and cannot be re-entered without a user
+	// gesture; window fullscreen (via the background script) survives it.
+	const FULLSCREEN_FLAG_KEY = "aniskipPlayerFullscreen";
+	let playerFullscreen = false;
+	let fullscreenEnteredAt = 0;
+	try {
+		playerFullscreen = sessionStorage.getItem(FULLSCREEN_FLAG_KEY) === "1";
+	} catch (e) {}
+
+	function setPlayerFullscreen(on) {
+		playerFullscreen = on;
+		try {
+			if (on) {
+				sessionStorage.setItem(FULLSCREEN_FLAG_KEY, "1");
+			} else {
+				sessionStorage.removeItem(FULLSCREEN_FLAG_KEY);
+			}
+		} catch (e) {}
+		if (on) fullscreenEnteredAt = Date.now();
+		browser.runtime.sendMessage({ action: "setWindowFullscreen", fullscreen: on }).catch(() => {});
+		adaptPlayerLayout();
+	}
+
 	function enterFullscreen() {
-		const doc = document.documentElement;
+		setPlayerFullscreen(!playerFullscreen);
+	}
 
-		if (document.fullscreenElement) {
-			document.exitFullscreen?.().catch(() => {});
-			return;
-		}
+	// Leaving window fullscreen from outside (F11) must drop the layout too.
+	let fullscreenResizeTimer = null;
+	window.addEventListener("resize", () => {
+		if (!playerFullscreen) return;
+		clearTimeout(fullscreenResizeTimer);
+		fullscreenResizeTimer = setTimeout(() => {
+			if (!playerFullscreen || Date.now() - fullscreenEnteredAt < 2000) return;
+			if (window.innerHeight < screen.height * 0.9) {
+				playerFullscreen = false;
+				try {
+					sessionStorage.removeItem(FULLSCREEN_FLAG_KEY);
+				} catch (e) {}
+				adaptPlayerLayout();
+			}
+		}, 600);
+	});
 
-		const request = doc.requestFullscreen || doc.webkitRequestFullscreen;
-		if (request) {
-			request.call(doc).catch((error) => {
-				console.warn("VOE AniSkip: Top-frame fullscreen failed", error);
-			});
+	window.addEventListener(
+		"keydown",
+		(event) => {
+			if (event.key === "Escape" && playerFullscreen) setPlayerFullscreen(false);
+		},
+		true,
+	);
+
+	function notifyFullscreenState(iframe) {
+		if (!iframe?.contentWindow) return;
+		try {
+			iframe.contentWindow.postMessage(
+				{
+					type: "ANISKIP_FULLSCREEN_STATE",
+					fullscreen: playerFullscreen,
+				},
+				"*",
+			);
+		} catch (e) {}
+	}
+
+	function saveInlineStyle(el) {
+		if (!el || el.dataset.aniskipPrevStyle !== undefined) return;
+		el.dataset.aniskipPrevStyle = el.getAttribute("style") ?? "";
+	}
+
+	function restoreInlineStyle(el) {
+		if (!el || el.dataset.aniskipPrevStyle === undefined) return;
+		const prev = el.dataset.aniskipPrevStyle;
+		delete el.dataset.aniskipPrevStyle;
+		if (prev) {
+			el.setAttribute("style", prev);
+		} else {
+			el.removeAttribute("style");
 		}
 	}
 
@@ -630,27 +892,38 @@
 		const container = document.querySelector(".inSiteWebStream") || findPlayerIframe()?.parentElement;
 		const iframe = findPlayerIframe();
 
-		if (document.fullscreenElement) {
+		if (playerFullscreen) {
+			saveInlineStyle(document.body);
 			document.body.style.overflow = "hidden";
 			if (container) {
+				saveInlineStyle(container);
 				container.style.cssText =
-					"position:fixed;inset:0;z-index:2147483647;width:100vw;height:100vh;" +
-					"padding:0;margin:0;overflow:hidden;background:#000;";
+					"display:block !important;position:fixed !important;inset:0 !important;" +
+					"z-index:2147483647 !important;width:100vw !important;height:100vh !important;" +
+					"padding:0 !important;margin:0 !important;overflow:hidden !important;background:#000 !important;";
 			}
 			if (iframe) {
-				iframe.style.cssText = "display:block;position:absolute;inset:0;width:100vw;height:100vh;border:0;";
+				saveInlineStyle(iframe);
+				iframe.style.cssText =
+					"display:block !important;position:fixed !important;inset:0 !important;" +
+					"width:100vw !important;height:100vh !important;min-width:100vw !important;min-height:100vh !important;" +
+					"max-width:100vw !important;max-height:100vh !important;border:0 !important;margin:0 !important;padding:0 !important;" +
+					"z-index:2147483647 !important;";
 			}
 		} else {
-			document.body.style.overflow = "";
-			if (container) container.style.cssText = "";
-			if (iframe) iframe.style.cssText = "";
+			restoreInlineStyle(document.body);
+			restoreInlineStyle(container);
+			restoreInlineStyle(iframe);
 		}
+
+		findPlayerIframes().forEach(notifyFullscreenState);
 	}
 
 	document.addEventListener("fullscreenchange", adaptPlayerLayout);
 
 	// Check if we should auto-play after a fallback reload.
 	function checkAutoPlay() {
+		if (playerFullscreen) adaptPlayerLayout();
 		const intent = takeAutoplayIntent();
 		if (!intent) return;
 		console.log("VOE AniSkip: Resuming autoplay after reload");
@@ -763,6 +1036,7 @@
 	function notifyIframes(info) {
 		const iframes = document.querySelectorAll("iframe");
 		iframes.forEach((iframe) => {
+			ensureIframePermissions(iframe);
 			try {
 				if (info) {
 					iframe.contentWindow.postMessage(
@@ -775,6 +1049,7 @@
 					console.log("VOE AniSkip: Sent info to iframe");
 				}
 				notifyNextEpisodeAvailability(iframe);
+				notifyFullscreenState(iframe);
 			} catch (e) {
 				// Cross-origin, can't access directly
 			}
@@ -783,11 +1058,17 @@
 
 	// Watch for new iframes being added (VOE player loads dynamically)
 	function watchForIframes() {
+		if (observersInitialized) return;
+		observersInitialized = true;
+
+		findPlayerIframes();
+
 		const observer = new MutationObserver((mutations) => {
 			mutations.forEach((mutation) => {
 				mutation.addedNodes.forEach((node) => {
 					if (node.nodeName === "IFRAME") {
 						console.log("VOE AniSkip: New iframe detected");
+						ensureIframePermissions(node);
 						setTimeout(() => {
 							const info = parseAniWorldInfo();
 							if (info) {
@@ -802,6 +1083,7 @@
 								} catch (e) {}
 							}
 							notifyNextEpisodeAvailability(node);
+							notifyFullscreenState(node);
 						}, 1000);
 					}
 				});
@@ -827,7 +1109,6 @@
 	}
 
 	// Also update when URL changes (for SPA navigation)
-	let lastUrl = window.location.href;
 	setInterval(() => {
 		if (window.location.href !== lastUrl) {
 			lastUrl = window.location.href;
