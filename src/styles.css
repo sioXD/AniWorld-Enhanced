@@ -966,6 +966,17 @@
 }
 
 /* ===================== */
+/* Cursor auto-hide      */
+/* ===================== */
+html.aniskip-cursor-hidden,
+html.aniskip-cursor-hidden *,
+html.aniskip-cursor-hidden body,
+html.aniskip-cursor-hidden .jwplayer,
+html.aniskip-cursor-hidden .jwplayer * {
+	cursor: none !important;
+}
+
+/* ===================== */
 /* Animations            */
 /* ===================== */
 @keyframes fadeIn {

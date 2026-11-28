@@ -16,6 +16,12 @@
 		return;
 	}
 
+	// Guard against duplicate injection in the same window/frame
+	if (window.__voeAniSkipInjected) {
+		return;
+	}
+	window.__voeAniSkipInjected = true;
+
 	let isUnloading = false;
 
 	// While the frame navigates to the next episode by itself, the fresh player
@@ -23,6 +29,7 @@
 	// window; the flag lives in sessionStorage so the new document sees it.
 	const AUTO_NAV_KEY = "aniskipAutoNav";
 	let autoNavStyle = null;
+	let startedFromAutoNav = false;
 
 	function hideAutoNavStyle() {
 		autoNavStyle?.remove();
@@ -35,9 +42,10 @@
 	try {
 		const startedAt = Number(sessionStorage.getItem(AUTO_NAV_KEY));
 		if (startedAt && Date.now() - startedAt < 20000) {
+			startedFromAutoNav = true;
 			autoNavStyle = document.createElement("style");
 			autoNavStyle.textContent =
-				".jw-display-icon-container, .jw-icon-display, .jw-display { opacity: 0 !important; } body { background: #000 !important; }";
+				".jw-display-icon-container, .jw-icon-display, .jw-display { opacity: 0 !important; } html, body, * { cursor: none !important; } body { background: #000 !important; }";
 			(document.head || document.documentElement).appendChild(autoNavStyle);
 			setTimeout(hideAutoNavStyle, 12000);
 		}
@@ -518,8 +526,14 @@
 			);
 			if (!settingsButton || !settingsButton.parentNode) return;
 
-			if (button.parentNode !== settingsButton.parentNode || button.nextElementSibling !== settingsButton) {
-				settingsButton.parentNode.insertBefore(button, settingsButton);
+			const parent = settingsButton.parentNode;
+			// Clean up any extra/duplicate next-episode buttons in the control bar
+			parent.querySelectorAll(".aniskip-next-episode-btn").forEach((el) => {
+				if (el !== button) el.remove();
+			});
+
+			if (button.parentNode !== parent || button.nextElementSibling !== settingsButton) {
+				parent.insertBefore(button, settingsButton);
 			}
 		}
 
@@ -545,6 +559,50 @@
 			}
 		}
 
+		// Cursor auto-hiding on inactivity in the video frame
+		let mouseInactiveTimer = null;
+		function ensureCursorStyles() {
+			if (document.getElementById("aniskip-cursor-style")) return;
+			const style = document.createElement("style");
+			style.id = "aniskip-cursor-style";
+			style.textContent = `
+				html.aniskip-cursor-hidden,
+				html.aniskip-cursor-hidden *,
+				html.aniskip-cursor-hidden body,
+				html.aniskip-cursor-hidden .jwplayer,
+				html.aniskip-cursor-hidden .jwplayer * {
+					cursor: none !important;
+				}
+			`;
+			(document.head || document.documentElement).appendChild(style);
+		}
+
+		function hideCursor() {
+			if (state.ui.panel && !state.ui.panel.classList.contains("aniskip-hidden")) {
+				return;
+			}
+			ensureCursorStyles();
+			document.documentElement.classList.add("aniskip-cursor-hidden");
+			document.documentElement.style.cursor = "none";
+			if (document.body) document.body.style.cursor = "none";
+		}
+
+		function showCursor() {
+			document.documentElement.classList.remove("aniskip-cursor-hidden");
+			document.documentElement.style.cursor = "";
+			if (document.body) document.body.style.cursor = "";
+		}
+
+		function scheduleCursorHide() {
+			clearTimeout(mouseInactiveTimer);
+			mouseInactiveTimer = setTimeout(hideCursor, 2000);
+		}
+
+		function resetCursorActivity() {
+			showCursor();
+			scheduleCursorHide();
+		}
+
 		// Create UI
 		function createUI() {
 			const existing = document.getElementById("aniskip-container");
@@ -552,8 +610,9 @@
 
 			// The next episode button lives inside the player control bar and is not
 			// removed with the container, so clean it up explicitly.
-			const existingNextButton = document.getElementById("aniskip-next-episode-btn");
-			if (existingNextButton) existingNextButton.remove();
+			document.querySelectorAll("#aniskip-next-episode-btn, .aniskip-next-episode-btn").forEach((el) => {
+				el.remove();
+			});
 
 			const container = document.createElement("div");
 			container.id = "aniskip-container";
@@ -699,6 +758,7 @@
 					toggleBtn.classList.add("aniskip-controls-hidden");
 					skipBtn.classList.add("aniskip-controls-hidden");
 					if (speedControl) speedControl.classList.add("aniskip-controls-hidden");
+					hideCursor();
 				} else {
 					toggleBtn.classList.remove("aniskip-controls-hidden");
 					skipBtn.classList.remove("aniskip-controls-hidden");
@@ -709,18 +769,51 @@
 			state.ui.syncWithPlayerControls = syncWithPlayerControls;
 			syncWithPlayerControls();
 			setInterval(syncWithPlayerControls, 200);
-			document.addEventListener("mousemove", syncWithPlayerControls);
 
-			container
-				.querySelector("#aniskip-toggle-btn")
-				.addEventListener("click", () => state.ui.panel.classList.toggle("aniskip-hidden"));
+			let lastPointerX = null;
+			let lastPointerY = null;
+			function handlePointerMove(e) {
+				const hasCoords = typeof e.clientX === "number" && typeof e.clientY === "number";
+				const moved =
+					(e.movementX && e.movementX !== 0) ||
+					(e.movementY && e.movementY !== 0) ||
+					(hasCoords && lastPointerX !== null && (e.clientX !== lastPointerX || e.clientY !== lastPointerY));
+				if (hasCoords) {
+					lastPointerX = e.clientX;
+					lastPointerY = e.clientY;
+				}
+				if (!moved) return;
+				syncWithPlayerControls();
+				resetCursorActivity();
+			}
+
+			window.addEventListener("mousemove", handlePointerMove, true);
+			window.addEventListener("mousedown", resetCursorActivity, true);
+			window.addEventListener("pointermove", handlePointerMove, true);
+			window.addEventListener("pointerdown", resetCursorActivity, true);
+
+			if (startedFromAutoNav) {
+				hideCursor();
+			} else {
+				scheduleCursorHide();
+			}
+
+			container.querySelector("#aniskip-toggle-btn").addEventListener("click", () => {
+				state.ui.panel.classList.toggle("aniskip-hidden");
+				if (!state.ui.panel.classList.contains("aniskip-hidden")) {
+					showCursor();
+				} else {
+					scheduleCursorHide();
+				}
+			});
 			state.ui.nextEpisodeButton.addEventListener("click", (event) => {
 				event.stopPropagation();
 				requestNextEpisode(true);
 			});
-			container
-				.querySelector("#aniskip-close-panel")
-				.addEventListener("click", () => state.ui.panel.classList.add("aniskip-hidden"));
+			container.querySelector("#aniskip-close-panel").addEventListener("click", () => {
+				state.ui.panel.classList.add("aniskip-hidden");
+				scheduleCursorHide();
+			});
 			container.querySelector("#aniskip-skip-button").addEventListener("click", skipCurrent);
 			container.querySelector("#aniskip-confirm-yes").addEventListener("click", (e) => {
 				e.stopPropagation();
@@ -1851,6 +1944,11 @@
 				if (container) {
 					container.classList.toggle("aniskip-fullscreen", state.topFullscreen);
 				}
+				if (state.topFullscreen) {
+					scheduleCursorHide();
+				} else {
+					showCursor();
+				}
 				updateFullscreenButtonState();
 			}
 			if (event.data?.type === "ANISKIP_FALLBACK_FULLSCREEN") {
@@ -1978,10 +2076,18 @@
 					}
 				};
 				try {
-					state.player.on("play", handlePlayForHint);
+					state.player.on("play", () => {
+						handlePlayForHint();
+						scheduleCursorHide();
+					});
+					state.player.on("pause", showCursor);
 					state.player.on("mute", handleMuteChange);
 				} catch (e) {}
-				getVideoEl()?.addEventListener("play", handlePlayForHint);
+				getVideoEl()?.addEventListener("play", () => {
+					handlePlayForHint();
+					scheduleCursorHide();
+				});
+				getVideoEl()?.addEventListener("pause", showCursor);
 				getVideoEl()?.addEventListener("volumechange", handleMuteChange);
 
 				// Route the player's fullscreen button to the parent so fullscreen is

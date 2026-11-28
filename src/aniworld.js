@@ -856,6 +856,52 @@
 		playerFullscreen = sessionStorage.getItem(FULLSCREEN_FLAG_KEY) === "1";
 	} catch (e) {}
 
+	let topCursorTimer = null;
+	function ensureTopCursorStyle() {
+		if (document.getElementById("aniskip-top-cursor-style")) return;
+		const style = document.createElement("style");
+		style.id = "aniskip-top-cursor-style";
+		style.textContent = `
+			html.aniskip-cursor-hidden,
+			html.aniskip-cursor-hidden *,
+			html.aniskip-cursor-hidden iframe {
+				cursor: none !important;
+			}
+		`;
+		(document.head || document.documentElement).appendChild(style);
+	}
+
+	let lastTopPointerX = null;
+	let lastTopPointerY = null;
+	function handleTopPointerMove(e) {
+		const hasCoords = typeof e.clientX === "number" && typeof e.clientY === "number";
+		const moved =
+			(e.movementX && e.movementX !== 0) ||
+			(e.movementY && e.movementY !== 0) ||
+			(hasCoords && lastTopPointerX !== null && (e.clientX !== lastTopPointerX || e.clientY !== lastTopPointerY));
+		if (hasCoords) {
+			lastTopPointerX = e.clientX;
+			lastTopPointerY = e.clientY;
+		}
+		if (!moved) return;
+		resetTopCursor();
+	}
+
+	function resetTopCursor() {
+		ensureTopCursorStyle();
+		document.documentElement.classList.remove("aniskip-cursor-hidden");
+		clearTimeout(topCursorTimer);
+		if (playerFullscreen) {
+			topCursorTimer = setTimeout(() => {
+				document.documentElement.classList.add("aniskip-cursor-hidden");
+			}, 2000);
+		}
+	}
+
+	window.addEventListener("mousemove", handleTopPointerMove, true);
+	window.addEventListener("mousedown", resetTopCursor, true);
+	window.addEventListener("pointermove", handleTopPointerMove, true);
+
 	function setPlayerFullscreen(on) {
 		playerFullscreen = on;
 		try {
@@ -865,7 +911,13 @@
 				sessionStorage.removeItem(FULLSCREEN_FLAG_KEY);
 			}
 		} catch (e) {}
-		if (on) fullscreenEnteredAt = Date.now();
+		if (on) {
+			fullscreenEnteredAt = Date.now();
+			resetTopCursor();
+		} else {
+			document.documentElement.classList.remove("aniskip-cursor-hidden");
+			clearTimeout(topCursorTimer);
+		}
 		browser.runtime.sendMessage({ action: "setWindowFullscreen", fullscreen: on }).catch(() => {});
 		adaptPlayerLayout();
 	}
@@ -881,7 +933,7 @@
 		clearTimeout(fullscreenResizeTimer);
 		fullscreenResizeTimer = setTimeout(() => {
 			if (!playerFullscreen || Date.now() - fullscreenEnteredAt < 2000) return;
-			if (window.innerHeight < screen.height * 0.9) {
+			if (!window.fullScreen && window.innerHeight < screen.height * 0.9) {
 				playerFullscreen = false;
 				try {
 					sessionStorage.removeItem(FULLSCREEN_FLAG_KEY);
@@ -965,15 +1017,8 @@
 	// Check if we should auto-play after a fallback reload.
 	function checkAutoPlay() {
 		if (playerFullscreen) {
-			// A stale flag (window no longer fullscreen) must not leave the layout stuck.
-			if (window.innerHeight >= screen.height * 0.9) {
-				adaptPlayerLayout();
-			} else {
-				playerFullscreen = false;
-				try {
-					sessionStorage.removeItem(FULLSCREEN_FLAG_KEY);
-				} catch (e) {}
-			}
+			adaptPlayerLayout();
+			resetTopCursor();
 		}
 		const intent = takeAutoplayIntent();
 		if (!intent) return;

@@ -208,6 +208,7 @@ async function injectContentScript(tabId, frameId) {
 	if (injectedFrames.has(frameKey)) {
 		return;
 	}
+	injectedFrames.add(frameKey);
 
 	try {
 		// Inject CSS first
@@ -228,9 +229,9 @@ async function injectContentScript(tabId, frameId) {
 			file: "src/content.js",
 		});
 
-		injectedFrames.add(frameKey);
 		console.log("VOE AniSkip: Injected content script into frame", frameId);
 	} catch (error) {
+		injectedFrames.delete(frameKey);
 		console.error("VOE AniSkip: Failed to inject content script:", error);
 	}
 }
