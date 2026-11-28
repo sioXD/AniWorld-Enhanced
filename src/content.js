@@ -740,6 +740,7 @@
 
 				mountNextEpisodeButton();
 				setupFullscreenButton();
+				updateFullscreenButtonState();
 
 				if (nextEpisodeBtn) {
 					const showNext = shouldShowNextEpisodeButton();
@@ -1625,12 +1626,14 @@
 		}
 
 		function updateFullscreenButtonState() {
-			const jwFullscreenBtn = document.querySelector(".jw-icon-fullscreen");
-			if (!jwFullscreenBtn) return;
+			const buttons = document.querySelectorAll(".jw-icon-fullscreen");
+			if (!buttons.length) return;
 			const isFullscreen = Boolean(
 				state.topFullscreen || document.fullscreenElement || document.webkitFullscreenElement,
 			);
-			jwFullscreenBtn.classList.toggle("jw-off", isFullscreen);
+			buttons.forEach((btn) => {
+				btn.classList.toggle("jw-off", isFullscreen);
+			});
 		}
 
 		// Route every fullscreen click to the parent document. A window-level capture
