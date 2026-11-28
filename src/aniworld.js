@@ -134,6 +134,7 @@
 						iframe.style.display = "inline-block";
 					}
 				}
+				scheduleWatchedTimer();
 			});
 		});
 
@@ -392,16 +393,12 @@
 	}
 
 	async function navigateToEpisodeInPage(targetUrl, prefetchedHtml = null) {
-		// Preserve locally marked .seen episode badges across the DOM replacement.
-		const seenEpisodeIds = new Set(
-			[...document.querySelectorAll("a.seen[data-episode-id]")]
-				.map((el) => el.getAttribute("data-episode-id"))
-				.filter(Boolean),
-		);
+		clearTimeout(watchedTimerId);
+		watchedTimerId = null;
 
 		let html = prefetchedHtml;
 		if (!html) {
-			const response = await fetch(targetUrl, { credentials: "same-origin" });
+			const response = await pageFetch(targetUrl, { credentials: "same-origin" });
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
 			html = await response.text();
 		}
@@ -413,10 +410,23 @@
 			if (current && next) current.outerHTML = next.outerHTML;
 		}
 
-		seenEpisodeIds.forEach((epId) => {
-			const link = document.querySelector(`a[data-episode-id="${epId}"]`);
-			if (link) link.classList.add("seen");
-		});
+		// Ensure the new episode link is marked active and never hidden behind .seen
+		// (.hosterSiteDirectNav ul li .seen overrides .active in AniWorld's CSS).
+		let activeLink = document.querySelector("#stream a.active[data-episode-id]");
+		if (!activeLink) {
+			try {
+				const targetPath = new URL(targetUrl, window.location.origin).pathname.replace(/\/+$/, "");
+				activeLink = [...document.querySelectorAll("#stream a[data-episode-id]")].find((a) => {
+					try {
+						return new URL(a.href, window.location.origin).pathname.replace(/\/+$/, "") === targetPath;
+					} catch {
+						return false;
+					}
+				});
+				if (activeLink) activeLink.classList.add("active");
+			} catch (e) {}
+		}
+		if (activeLink) activeLink.classList.remove("seen");
 
 		document.title = nextDom.title;
 		history.pushState({}, "", targetUrl);
@@ -427,6 +437,7 @@
 		await storeAnimeInfo();
 		watchForIframes();
 		adaptPlayerLayout();
+		scheduleWatchedTimer();
 
 		return nextDom;
 	}
@@ -692,7 +703,7 @@
 		const promise = (async () => {
 			const targetUrl = await resolveNextEpisodeUrl(nextInfo);
 			if (!targetUrl) return null;
-			const response = await fetch(targetUrl, { credentials: "same-origin" });
+			const response = await pageFetch(targetUrl, { credentials: "same-origin" });
 			if (!response.ok) return null;
 			const html = await response.text();
 			const dom = new DOMParser().parseFromString(html, "text/html");
@@ -822,27 +833,73 @@
 		}
 	});
 
-	// Mark the current episode as seen (add 'seen' class and notify backend)
-	function markCurrentEpisodeAsSeen() {
-		const activeEpisode = document.querySelector("a.active[data-episode-id]");
-		if (activeEpisode) {
-			const episodeId = activeEpisode.getAttribute("data-episode-id");
-			activeEpisode.classList.add("seen");
-			console.log("VOE AniSkip: Marked episode as seen:", episodeId);
-			activeEpisode.classList.remove("aniskip-in-progress");
-
-			if (episodeId) {
-				fetch("/ajax/lastseen", {
-					method: "POST",
-					body: `episode=${encodeURIComponent(episodeId)}`,
-					headers: {
-						"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-						"X-Requested-With": "XMLHttpRequest",
-					},
-					credentials: "same-origin",
-				}).catch(() => {});
-			}
+	// In Firefox MV2 content scripts, `content.fetch` runs with the page's own
+	// principal and first-party cookie jar (important under Total Cookie Protection).
+	function pageFetch(input, init) {
+		if (typeof content !== "undefined" && typeof content.fetch === "function") {
+			return content.fetch(input, init);
 		}
+		return fetch(input, init);
+	}
+
+	// Mirrors AniWorld's native 2-minute watched timer after an in-page episode
+	// switch (where main.min.js's click handler is never re-triggered).
+	const WATCHED_DELAY_MS = 2 * 60 * 1000;
+	let watchedTimerId = null;
+	const reportedSeenEpisodeIds = new Set();
+
+	function getCurrentEpisodeId() {
+		return (
+			document.querySelector(".hosterSiteTitle")?.getAttribute("data-episode-id") ||
+			document.querySelector("a.active[data-episode-id]")?.getAttribute("data-episode-id") ||
+			null
+		);
+	}
+
+	async function reportEpisodeSeen(episodeId) {
+		if (!episodeId || reportedSeenEpisodeIds.has(episodeId)) return;
+		reportedSeenEpisodeIds.add(episodeId);
+
+		try {
+			const res = await pageFetch("/ajax/lastseen", {
+				method: "POST",
+				body: `episode=${encodeURIComponent(episodeId)}`,
+				headers: {
+					"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+					"X-Requested-With": "XMLHttpRequest",
+				},
+				credentials: "same-origin",
+			});
+			console.log("VOE AniSkip: /ajax/lastseen", episodeId, "status:", res.status);
+		} catch (error) {
+			reportedSeenEpisodeIds.delete(episodeId);
+			console.warn("VOE AniSkip: /ajax/lastseen failed", episodeId, error);
+		}
+	}
+
+	function scheduleWatchedTimer() {
+		clearTimeout(watchedTimerId);
+		watchedTimerId = null;
+		const episodeId = getCurrentEpisodeId();
+		if (!episodeId || reportedSeenEpisodeIds.has(episodeId)) return;
+
+		watchedTimerId = setTimeout(() => {
+			watchedTimerId = null;
+			if (getCurrentEpisodeId() === episodeId) {
+				reportEpisodeSeen(episodeId);
+			}
+		}, WATCHED_DELAY_MS);
+	}
+
+	// Notify AniWorld backend that the current episode was watched (no fake local .seen class)
+	function markCurrentEpisodeAsSeen() {
+		clearTimeout(watchedTimerId);
+		watchedTimerId = null;
+		const episodeId = getCurrentEpisodeId();
+		if (episodeId) {
+			return reportEpisodeSeen(episodeId);
+		}
+		return Promise.resolve();
 	}
 
 	// "Fullscreen" is the browser window in fullscreen plus a full-viewport player
