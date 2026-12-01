@@ -1,0 +1,12 @@
+{
+	"name": "firefox-mcp",
+	"displayName": "Firefox MCP",
+	"description": "Controls and debugs Firefox via Mozilla's official @mozilla/firefox-mcp server (WebDriver BiDi) with developer tools and WebExtension loading.",
+	"homepage": "https://github.com/mozilla/firefox-mcp",
+	"repository": "https://github.com/mozilla/firefox-mcp",
+	"suggestedPrompts": [
+		"Load the AniWorld AP extension in Firefox and inspect the popup UI",
+		"Open aniworld.to in Firefox with the extension loaded and check console and network logs",
+		"Take a screenshot of the AniWorld AP popup in both classic and aniworld themes"
+	]
+}

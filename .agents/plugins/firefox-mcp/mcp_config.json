@@ -1,0 +1,15 @@
+{
+	"mcpServers": {
+		"firefox": {
+			"command": "cmd",
+			"args": [
+				"/c",
+				"npx",
+				"-y",
+				"@mozilla/firefox-mcp@latest",
+				"--tool-preset",
+				"developer"
+			]
+		}
+	}
+}

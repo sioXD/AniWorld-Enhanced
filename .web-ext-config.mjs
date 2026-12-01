@@ -11,6 +11,7 @@ export default {
 		"META-INF",
 		"web-ext-artifacts",
 		".github",
+		".agents",
 		// Repository only
 		"*.md",
 		"LICENSE",
