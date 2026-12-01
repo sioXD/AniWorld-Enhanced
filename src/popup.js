@@ -381,15 +381,33 @@ function updateDependentSettings() {
 	});
 }
 
-// Tab navigation: exactly one panel is visible at a time
+// Tab navigation: exactly one panel is visible at a time, with a sliding
+// active-tab indicator and directional panel slide on tab change.
 function initTabs() {
+	const tabList = document.querySelector(".tabs");
 	const tabs = Array.from(document.querySelectorAll(".tab"));
 	const panels = Array.from(document.querySelectorAll(".tab-panel"));
+	const contentEl = document.querySelector(".content");
 	if (!tabs.length || !panels.length) return;
 
-	function activate(name) {
+	if (tabList) {
+		tabList.style.setProperty("--tab-count", String(tabs.length));
+	}
+
+	let activeIndex = -1;
+
+	function activate(name, animate = true) {
+		const nextIndex = tabs.findIndex((tab) => tab.dataset.tab === name);
+		if (nextIndex === -1 || nextIndex === activeIndex) return;
+
+		const direction = activeIndex === -1 ? 0 : nextIndex > activeIndex ? 1 : -1;
+		activeIndex = nextIndex;
+
 		// Lets CSS round the panel corners the active tab does not sit on
 		document.body.dataset.activeTab = name;
+		if (tabList) {
+			tabList.style.setProperty("--tab-index", String(nextIndex));
+		}
 
 		tabs.forEach((tab) => {
 			const isActive = tab.dataset.tab === name;
@@ -399,12 +417,23 @@ function initTabs() {
 		});
 
 		panels.forEach((panel) => {
-			panel.classList.toggle("active", panel.dataset.panel === name);
+			const isActive = panel.dataset.panel === name;
+			panel.classList.remove("slide-from-right", "slide-from-left");
+			panel.classList.toggle("active", isActive);
+			if (isActive && animate && direction !== 0) {
+				// Restart animation reliably on rapid tab switches
+				void panel.offsetWidth;
+				panel.classList.add(direction > 0 ? "slide-from-right" : "slide-from-left");
+			}
 		});
+
+		if (contentEl && animate) {
+			contentEl.scrollTop = 0;
+		}
 	}
 
 	tabs.forEach((tab) => {
-		tab.addEventListener("click", () => activate(tab.dataset.tab));
+		tab.addEventListener("click", () => activate(tab.dataset.tab, true));
 
 		// Arrow keys move between tabs
 		tab.addEventListener("keydown", (event) => {
@@ -413,12 +442,15 @@ function initTabs() {
 			const index = tabs.indexOf(tab);
 			const next = event.key === "ArrowRight" ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
 			tabs[next].focus();
-			activate(tabs[next].dataset.tab);
+			activate(tabs[next].dataset.tab, true);
 		});
 	});
 
-	// Always open on the first tab
-	activate(tabs[0].dataset.tab);
+	// Always open on the first tab without an initial slide transition
+	activate(tabs[0].dataset.tab, false);
+	requestAnimationFrame(() => {
+		tabList?.classList.add("tabs-ready");
+	});
 }
 
 // Load settings on popup open

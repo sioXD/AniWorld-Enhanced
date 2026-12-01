@@ -296,9 +296,13 @@
 				padding: 4px 12px 12px;
 				/* Popups are capped at 600px: header + tabs + footer need room */
 				max-height: 360px;
+				overflow-x: hidden;
 				overflow-y: auto;
 				background: var(--bg-secondary);
 				border-radius: 0 0 14px 14px;
+				transition:
+					border-top-left-radius 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+					border-top-right-radius 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 				position: relative;
 				z-index: 1;
 			}
@@ -406,10 +410,60 @@
 				display: flex;
 				margin: 10px 10px 0;
 				z-index: 2;
+				/* Clips the indicator's outer concave fillets flush with the panel edges
+				   when the first or last tab is active, and reveals them smoothly mid-slide. */
+				overflow-x: clip;
+				--tab-count: 3;
+				--tab-index: 0;
+			}
+
+			.tab-indicator {
+				position: absolute;
+				top: 0;
+				bottom: 0;
+				left: 0;
+				width: calc(100% / var(--tab-count));
+				background: var(--bg-secondary);
+				border-radius: 12px 12px 0 0;
+				transform: translateX(calc(var(--tab-index) * 100%));
+				pointer-events: none;
+				z-index: 0;
+			}
+
+			.tabs.tabs-ready .tab-indicator {
+				transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+			}
+
+			body[data-theme="classic"] .tab-indicator {
+				border-radius: 14px 14px 0 0;
+			}
+
+			/* Concave fillets where the sliding active tab flows into the panel below.
+       Each helper box sits beside the indicator and a radial gradient carves a
+       quarter circle out of its outer top corner, overlapping by 1px to avoid seams. */
+			.tab-indicator::before,
+			.tab-indicator::after {
+				content: "";
+				position: absolute;
+				bottom: 0;
+				width: 13px;
+				height: 12px;
+				pointer-events: none;
+			}
+
+			.tab-indicator::before {
+				left: -12px;
+				background: radial-gradient(circle at 0 0, transparent 11.5px, var(--bg-secondary) 12px);
+			}
+
+			.tab-indicator::after {
+				right: -12px;
+				background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--bg-secondary) 12px);
 			}
 
 			.tab {
 				position: relative;
+				z-index: 1;
 				flex: 1;
 				display: flex;
 				align-items: center;
@@ -424,14 +478,15 @@
 				font-size: 12px;
 				font-weight: 500;
 				cursor: pointer;
-				transition:
-					color 0.2s ease,
-					background 0.2s ease;
+				transition: color 0.2s ease;
 			}
 
 			.tab i {
 				font-size: 11px;
 				opacity: 0.85;
+				transition:
+					color 0.2s ease,
+					opacity 0.2s ease;
 			}
 
 			body[data-theme="classic"] .tab {
@@ -446,7 +501,6 @@
 			}
 
 			.tab.active {
-				background: var(--bg-secondary);
 				color: var(--text-primary);
 				font-weight: 600;
 			}
@@ -454,45 +508,6 @@
 			.tab.active i {
 				opacity: 1;
 				color: var(--accent-primary);
-			}
-
-			/* Concave fillets where the active tab flows into the panel below.
-       The helper box sits beside the tab and a radial gradient carves a
-       quarter circle out of its outer top corner, so the tab colour curls
-       down into the panel instead of bulging away from it. The box is 1px
-       wider than the gap it bridges, so it overlaps the tab and the two
-       anti-aliased edges cannot leave a light seam. */
-			.tab::before,
-			.tab::after {
-				content: "";
-				position: absolute;
-				bottom: 0;
-				width: 13px;
-				height: 12px;
-				pointer-events: none;
-				opacity: 0;
-				transition: opacity 0.2s ease;
-			}
-
-			.tab.active::before,
-			.tab.active::after {
-				opacity: 1;
-			}
-
-			.tab::before {
-				left: -12px;
-				background: radial-gradient(circle at 0 0, transparent 11.5px, var(--bg-secondary) 12px);
-			}
-
-			.tab::after {
-				right: -12px;
-				background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--bg-secondary) 12px);
-			}
-
-			/* The outer edges sit flush with the panel, so they need no fillet */
-			.tab:first-child::before,
-			.tab:last-child::after {
-				display: none;
 			}
 
 			.tab:focus-visible {
@@ -507,6 +522,48 @@
 
 			.tab-panel.active {
 				display: block;
+			}
+
+			.tab-panel.slide-from-right {
+				animation: tabSlideFromRight 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+			}
+
+			.tab-panel.slide-from-left {
+				animation: tabSlideFromLeft 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+			}
+
+			@keyframes tabSlideFromRight {
+				from {
+					opacity: 0;
+					transform: translateX(18px);
+				}
+				to {
+					opacity: 1;
+					transform: translateX(0);
+				}
+			}
+
+			@keyframes tabSlideFromLeft {
+				from {
+					opacity: 0;
+					transform: translateX(-18px);
+				}
+				to {
+					opacity: 1;
+					transform: translateX(0);
+				}
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.content,
+				.tabs.tabs-ready .tab-indicator {
+					transition: none;
+				}
+
+				.tab-panel.slide-from-right,
+				.tab-panel.slide-from-left {
+					animation: none;
+				}
 			}
 
 			/* ============================================
@@ -1298,6 +1355,7 @@
 		</div>
 
 		<div class="tabs" role="tablist">
+			<div class="tab-indicator" aria-hidden="true"></div>
 			<button
 				type="button"
 				class="tab active"
@@ -1615,7 +1673,7 @@
 					<i class="fas fa-check"></i>
 					<span data-i18n="footerSaved">Saved</span>
 				</span>
-				<span id="version" class="version">v1.9.0</span>
+				<span id="version" class="version">v1.9.1</span>
 			</div>
 		</div>
 
