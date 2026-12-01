@@ -1,0 +1,169 @@
+---
+import { SETTINGS_GROUPS } from "../../data/settings";
+import type { Lang } from "../../data/site";
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+const headers =
+	lang === "de"
+		? { setting: "Einstellung", tab: "Tab", def: "Standard", desc: "Beschreibung" }
+		: { setting: "Setting", tab: "Tab", def: "Default", desc: "What it does" };
+---
+
+<div class="settings-table-wrap">
+	<div class="settings-scroll">
+		<table class="settings-table">
+			<thead>
+				<tr>
+					<th>{headers.setting}</th>
+					<th>{headers.tab}</th>
+					<th>{headers.def}</th>
+					<th>{headers.desc}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{
+					SETTINGS_GROUPS.map((group) => (
+						<>
+							<tr class="group-row">
+								<th colspan="4">{group.title[lang]}</th>
+							</tr>
+							{group.rows.map((row) => (
+								<tr>
+									<th>
+										<span class="setting-name">{row.label[lang]}</span>
+										<code class="setting-key">{row.key}</code>
+									</th>
+									<td class="nowrap">
+										<span class="tab-pill">{lang === "de" ? row.tabDe : row.tab}</span>
+									</td>
+									<td class="nowrap">
+										{row.defaultState === "on" && <span class="state-pill on">{lang === "de" ? "an" : "on"}</span>}
+										{row.defaultState === "off" && <span class="state-pill off">{lang === "de" ? "aus" : "off"}</span>}
+										{row.defaultState === "color" && (
+											<span class="color-pill">
+												<span class="swatch" style={`background:${row.colorHex};`} />
+												<code>{row.defaultLabel}</code>
+											</span>
+										)}
+										{row.defaultState === "value" && <span class="state-pill">{row.defaultLabel}</span>}
+									</td>
+									<td>{row.description[lang]}</td>
+								</tr>
+							))}
+						</>
+					))
+				}
+			</tbody>
+		</table>
+	</div>
+</div>
+
+<style>
+	.settings-table-wrap {
+		border: 1px solid var(--border);
+		border-radius: 14px;
+		overflow: hidden;
+		background: var(--bg-surface);
+		margin: 22px 0 26px;
+	}
+
+	.settings-scroll {
+		overflow-x: auto;
+	}
+
+	.settings-table {
+		width: 100%;
+		min-width: 640px;
+		border-collapse: collapse;
+		margin: 0 !important;
+		border: none !important;
+		border-radius: 0 !important;
+		background: transparent !important;
+	}
+
+	.settings-table thead th {
+		background: var(--bg-elev);
+		white-space: nowrap;
+	}
+
+	.group-row th {
+		background: rgba(27, 44, 54, 0.55) !important;
+		font-family: var(--mono);
+		font-size: 0.69rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--accent-bright) !important;
+		padding: 8px 14px !important;
+	}
+
+	.setting-name {
+		display: block;
+		color: var(--text);
+		font-weight: 600;
+		font-size: 0.9rem;
+	}
+
+	.setting-key {
+		display: inline-block;
+		margin-top: 3px;
+		font-size: 0.72rem !important;
+		padding: 0 5px !important;
+		color: var(--muted) !important;
+		background: transparent !important;
+		border-color: transparent !important;
+	}
+
+	.nowrap {
+		white-space: nowrap;
+	}
+
+	.tab-pill {
+		font-family: var(--mono);
+		font-size: 0.7rem;
+		padding: 2px 8px;
+		border-radius: 6px;
+		border: 1px solid var(--border);
+		color: var(--text-2);
+		background: var(--bg-elev);
+	}
+
+	.state-pill {
+		display: inline-flex;
+		align-items: center;
+		font-family: var(--mono);
+		font-size: 0.72rem;
+		padding: 2px 9px;
+		border-radius: 999px;
+		border: 1px solid var(--border-strong);
+		background: var(--bg-elev);
+		color: var(--text-2);
+	}
+
+	.state-pill.on {
+		color: var(--green);
+		border-color: rgba(99, 208, 43, 0.4);
+		background: var(--green-soft);
+	}
+
+	.state-pill.off {
+		color: var(--muted);
+	}
+
+	.color-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.swatch {
+		width: 13px;
+		height: 13px;
+		border-radius: 4px;
+		border: 1px solid rgba(255, 255, 255, 0.25);
+		display: inline-block;
+	}
+</style>

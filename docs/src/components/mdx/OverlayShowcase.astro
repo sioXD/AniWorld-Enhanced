@@ -1,0 +1,141 @@
+---
+import { withBase, type Lang } from "../../data/site";
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+const items =
+	lang === "de"
+		? [
+				{ num: 1, title: "Intro-Markierung", desc: "Farbiger Bereich auf dem Fortschrittsbalken (Standard: #FF00FB)." },
+				{ num: 2, title: "Outro-Markierung", desc: "Markiert das Ending auf der Zeitleiste (Standard: #22C55E)." },
+				{ num: 3, title: "Nächste-Folge-Button", desc: "Direkt links neben dem Zahnrad im JWPlayer — springt sofort zur nächsten Episode." },
+				{ num: 4, title: "Skip-Button", desc: "Überspringt das aktive Segment (mit Typ-Badge) oder 90 s außerhalb eines Segments." },
+				{ num: 5, title: "Geschwindigkeitsregler", desc: "− / 1.0x / + von 0,25× bis 5×; Klick auf die Mitte setzt auf 1,0× zurück." },
+				{ num: 6, title: "Info-Toggle", desc: "Öffnet das AniSkip-Panel für MAL-Abgleich, Segmentliste und eigene Einreichungen." },
+			]
+		: [
+				{ num: 1, title: "Opening marker", desc: "Highlighted opening segment on the progress bar (default: #FF00FB)." },
+				{ num: 2, title: "Ending marker", desc: "Highlighted ending segment on the timeline (default: #22C55E)." },
+				{ num: 3, title: "Next-episode button", desc: "Mounted directly left of the JWPlayer settings gear — jumps straight to the next episode." },
+				{ num: 4, title: "Skip button", desc: "Skips the active segment (with a type badge) or jumps 90 s ahead outside known segments." },
+				{ num: 5, title: "Speed control", desc: "− / 1.0x / + from 0.25× to 5×; click the center readout to reset to 1.0×." },
+				{ num: 6, title: "Info toggle", desc: "Opens the AniSkip panel to inspect the MAL match, vote on segments or submit timestamps." },
+			];
+
+const caption =
+	lang === "de"
+		? "Das Overlay direkt im VOE-Player. Die Nummern 1–6 entsprechen den Erklärungen unten."
+		: "The extension overlay inside the VOE player. Numbers 1–6 match the legend below.";
+---
+
+<div class="overlay-showcase">
+	<figure class="overlay-shot">
+		<img
+			src={withBase("/img/screenshot-voe.png")}
+			alt={caption}
+			width="1190"
+			height="620"
+			loading="lazy"
+		/>
+		<figcaption>{caption}</figcaption>
+	</figure>
+
+	<ol class="overlay-legend">
+		{
+			items.map((item) => (
+				<li>
+					<span class="overlay-num">{item.num}</span>
+					<div>
+						<strong>{item.title}</strong>
+						<p>{item.desc}</p>
+					</div>
+				</li>
+			))
+		}
+	</ol>
+</div>
+
+<style>
+	.overlay-showcase {
+		margin: 22px 0 28px;
+	}
+
+	.overlay-shot {
+		margin: 0;
+		border-radius: 14px;
+		padding: 10px;
+		background: var(--bg-surface);
+		border: 1px solid var(--border-strong);
+		box-shadow: 0 16px 46px rgba(0, 0, 0, 0.4);
+	}
+
+	.overlay-shot img {
+		display: block;
+		width: 100%;
+		border-radius: 8px;
+	}
+
+	.overlay-shot figcaption {
+		padding: 10px 4px 2px;
+		font-size: 0.82rem;
+		color: var(--muted);
+	}
+
+	.overlay-legend {
+		list-style: none !important;
+		margin: 16px 0 0 !important;
+		padding: 0 !important;
+		display: grid !important;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+	}
+
+	.overlay-legend li {
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+		padding: 12px 14px;
+		border-radius: 11px;
+		background: var(--bg-surface);
+		border: 1px solid var(--border);
+	}
+
+	.overlay-num {
+		flex: none;
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		display: grid;
+		place-items: center;
+		background: #e11d48;
+		color: #fff;
+		font-family: var(--mono);
+		font-size: 0.72rem;
+		font-weight: 700;
+		margin-top: 2px;
+	}
+
+	.overlay-legend strong {
+		display: block;
+		font-size: 0.9rem;
+		color: var(--text);
+		margin-bottom: 2px;
+	}
+
+	.overlay-legend p {
+		margin: 0 !important;
+		font-size: 0.83rem;
+		line-height: 1.48;
+		color: var(--text-2);
+	}
+
+	@media (max-width: 720px) {
+		.overlay-legend {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

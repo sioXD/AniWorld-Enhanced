@@ -1,0 +1,61 @@
+---
+import type { MarkdownHeading } from "astro";
+import { UI_STRINGS } from "../data/nav";
+import type { Lang } from "../data/site";
+
+interface Props {
+	headings: MarkdownHeading[];
+	lang: Lang;
+}
+
+const { headings, lang } = Astro.props;
+const visible = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const t = UI_STRINGS[lang];
+---
+
+{
+	visible.length > 0 && (
+		<aside class="toc" aria-label={t.onThisPage}>
+			<div class="toc-heading">{t.onThisPage}</div>
+			<ul class="toc-list">
+				{visible.map((h) => (
+					<li>
+						<a href={`#${h.slug}`} class={`toc-link depth-${h.depth}`} data-toc-slug={h.slug}>
+							{h.text}
+						</a>
+					</li>
+				))}
+			</ul>
+		</aside>
+	)
+}
+
+<script>
+	const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>(".toc-link[data-toc-slug]"));
+	if (tocLinks.length > 0) {
+		const headingEls = tocLinks
+			.map((link) => document.getElementById(link.dataset.tocSlug || ""))
+			.filter((el): el is HTMLElement => Boolean(el));
+
+		const setActive = (id: string) => {
+			tocLinks.forEach((link) => {
+				link.classList.toggle("active", link.dataset.tocSlug === id);
+			});
+		};
+
+		const observer = new IntersectionObserver(
+			(entries) => {
+				const visible = entries
+					.filter((e) => e.isIntersecting)
+					.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+				if (visible[0]?.target.id) {
+					setActive(visible[0].target.id);
+				}
+			},
+			{ rootMargin: "-80px 0px -65% 0px", threshold: 0 },
+		);
+
+		headingEls.forEach((el) => observer.observe(el));
+		if (headingEls[0]) setActive(headingEls[0].id);
+	}
+</script>

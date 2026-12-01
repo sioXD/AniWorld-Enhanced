@@ -1,0 +1,83 @@
+---
+title: Entwicklung & Releases
+description: Lokaler Entwicklungs-Workflow, Packaging mit web-ext, automatische GitHub-Releases & AMO-Publishing sowie der Astro-Docs-Build.
+eyebrow: 05 · Entwicklung
+order: 5
+lang: de
+slugKey: development
+---
+
+import Callout from "../../../components/mdx/Callout.astro";
+import Steps from "../../../components/mdx/Steps.astro";
+import { SITE } from "../../../data/site";
+
+## Zero-Toolchain-Codebasis für die Extension
+
+Die Erweiterung selbst besteht aus reinem **Vanilla JavaScript** — kein Bundler, kein TypeScript, keine Runtime-Dependencies. Node.js wird lediglich für das Packaging (`web-ext`) und für den Build dieser Dokumentation unter `docs/` benötigt.
+
+### Lokale Entwicklung
+
+<Steps>
+	<ol>
+		<li>
+			Bearbeite die Skripte direkt unter <code>src/</code>.
+		</li>
+		<li>
+			Öffne <code>about:debugging#/runtime/this-firefox</code> in Firefox oder Zen Browser → <strong>Temporäres Add-on laden…</strong> → <code>manifest.json</code> wählen.
+		</li>
+		<li>
+			Nach Änderungen in <code>about:debugging</code> auf <strong>Neu laden</strong> klicken und den <code>aniworld.to</code>-Tab aktualisieren.
+		</li>
+	</ol>
+</Steps>
+
+<Callout type="tip" title="Neue Einstellung hinzufügen">
+	Ein Eintrag in <code>DEFAULT_SETTINGS</code> (<code>src/defaults.js</code>), eine <code>.setting-row</code> mit identischer <code>id</code> in <code>src/popup.html</code> und zwei Übersetzungsschlüssel (<code>en</code>/<code>de</code>) in <code>src/popup.js</code> — Laden und Speichern werden automatisch aus dem DOM abgeleitet.
+</Callout>
+
+## Packaging
+
+Installiere `web-ext` einmalig global (`npm install --global web-ext`) und führe anschließend das passende Pack-Skript aus:
+
+```powershell
+# Windows
+powershell -File pack.ps1
+```
+
+```bash
+# Linux / macOS
+./pack.sh
+```
+
+Beide Skripte schreiben Version aus `manifest.json` sowie das aktuelle Datum in `src/popup.html` und bauen das ZIP-Archiv unter `web-ext-artifacts/`. Alle Ausschlussregeln für `web-ext lint`, `build` und `sign` liegen zentral in `.web-ext-config.mjs` (inkl. Ausschluss von `docs/`, `.github/`, `.agents/`, Markdown-Dateien und Pack-Skripten).
+
+```bash
+# Paket ohne ZIP-Build validieren
+web-ext lint
+```
+
+## Automatische Releases (CI/CD)
+
+Für ein neues Release genügt ein Versions-Bump in `manifest.json` und ein Push auf `main`:
+
+```bash
+# Zuerst "version" in manifest.json erhöhen (aktuell: {SITE.version})
+git add manifest.json
+git commit -m "bump version to 1.8.1"
+git push origin main
+```
+
+Der Workflow in `.github/workflows/release.yml` erkennt die Versionsänderung automatisch, baut das Archiv via `pack.ps1`, erstellt Tag `v<version>` + GitHub Release und veröffentlicht bei gesetzten AMO-Secrets (`AMO_ENABLED=true`) auch direkt die signierte Version auf Mozilla Add-ons.
+
+## Dokumentation entwickeln (`docs/`)
+
+Diese Doku basiert auf **Astro + MDX** im Ordner `docs/`. Die aktuelle Extension-Version wird beim Build direkt aus `../manifest.json` eingelesen, sodass die Version in der Doku niemals manuell nachgezogen werden muss.
+
+```bash
+cd docs
+npm install
+npm run dev      # lokale Vorschau unter http://localhost:4321/Aniworld-AP/
+npm run build    # statischer Build nach docs/dist/
+```
+
+Bei Pushes auf `main` mit Änderungen an `docs/` oder `manifest.json` baut `.github/workflows/docs.yml` die Astro-Seite automatisch und deployt sie auf GitHub Pages.

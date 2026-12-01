@@ -1,0 +1,53 @@
+---
+interface Props {
+	title: string;
+	tag?: string;
+	href?: string;
+}
+
+const { title, tag, href } = Astro.props;
+---
+
+<div class="mdx-card">
+	<div class="mdx-card-head">
+		<h3>
+			{href ? <a href={href}>{title}</a> : title}
+		</h3>
+		{tag && <span class="chip chip-accent">{tag}</span>}
+	</div>
+	<div class="mdx-card-body">
+		<slot />
+	</div>
+</div>
+
+<style>
+	.mdx-card {
+		background: var(--bg-surface);
+		border: 1px solid var(--border);
+		border-radius: 13px;
+		padding: 18px 20px;
+		transition: border-color 0.16s ease;
+	}
+
+	.mdx-card:hover {
+		border-color: var(--border-strong);
+	}
+
+	.mdx-card-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		margin-bottom: 8px;
+	}
+
+	.mdx-card h3 {
+		margin: 0 !important;
+		font-size: 1rem !important;
+		color: var(--text);
+	}
+
+	.mdx-card-body :global(p:last-child) {
+		margin-bottom: 0;
+	}
+</style>

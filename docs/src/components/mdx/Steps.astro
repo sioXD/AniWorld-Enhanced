@@ -1,0 +1,49 @@
+---
+---
+
+<div class="mdx-steps">
+	<slot />
+</div>
+
+<style>
+	.mdx-steps :global(ol) {
+		list-style: none;
+		counter-reset: mdx-step;
+		margin: 18px 0 24px;
+		padding: 0;
+		display: grid;
+		gap: 10px;
+	}
+
+	.mdx-steps :global(li) {
+		counter-increment: mdx-step;
+		display: grid;
+		grid-template-columns: 28px minmax(0, 1fr);
+		gap: 14px;
+		background: var(--bg-surface);
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		padding: 14px 16px;
+		align-items: start;
+	}
+
+	.mdx-steps :global(li::before) {
+		content: counter(mdx-step);
+		width: 24px;
+		height: 24px;
+		border-radius: 7px;
+		display: grid;
+		place-items: center;
+		font-family: var(--mono);
+		font-size: 0.74rem;
+		font-weight: 600;
+		color: var(--accent-bright);
+		background: var(--accent-soft);
+		border: 1px solid rgba(99, 124, 249, 0.35);
+		margin-top: 2px;
+	}
+
+	.mdx-steps :global(li > p) {
+		margin-bottom: 0;
+	}
+</style>

@@ -1,0 +1,76 @@
+---
+title: Funktionsweise & Datenschutz
+description: Architektur der Erweiterungs-Skripte, externe API-Anfragen, Manifest-Berechtigungen und Datenschutzgarantien.
+eyebrow: 04 · Referenz
+order: 4
+lang: de
+slugKey: architecture
+---
+
+import Callout from "../../../components/mdx/Callout.astro";
+import Card from "../../../components/mdx/Card.astro";
+import CardGrid from "../../../components/mdx/CardGrid.astro";
+import Steps from "../../../components/mdx/Steps.astro";
+
+## Ablauf im Überblick
+
+AniWorld AP trennt die Aufgaben sauber auf drei Kontexte: ein Seitenskript auf `aniworld.to`, ein persistentes Background-Skript für alle externen API-Aufrufe & die Iframe-Injection sowie das Overlay-Skript im VOE-Iframe.
+
+<Steps>
+	<ol>
+		<li>
+			<strong>Episode auf aniworld.to erkennen:</strong> <code>src/aniworld.js</code> liest Anime-Titel, Staffel und Episode aus Breadcrumbs, Überschrift, Seitentitel und URL, wendet die gespeicherte Sprachspur an und beobachtet Player-Iframes.
+		</li>
+		<li>
+			<strong>Injection in den VOE-Iframe:</strong> <code>src/background.js</code> reagiert über <code>webNavigation.onDOMContentLoaded</code> und <code>onCompleted</code> auf Subframes innerhalb von <code>aniworld.to</code> und injiziert <code>src/styles.css</code>, <code>src/defaults.js</code> und <code>src/content.js</code>.
+		</li>
+		<li>
+			<strong>MyAnimeList-ID auflösen:</strong> Das Background-Skript sucht den Titel über <strong>AniList GraphQL</strong> (mit <strong>Kitsu</strong> als Fallback), filtert Einträge mit gültiger MAL-Zuordnung und speichert den Treffer pro Staffel in <code>browser.storage.local</code>.
+		</li>
+		<li>
+			<strong>AniSkip-Zeiten abrufen:</strong> Mit MAL-ID, Episodennummer und Videolänge ruft <code>background.js</code> OP-, ED-, Mixed- und Recap-Segmente von <code>api.aniskip.com/v2</code> ab.
+		</li>
+		<li>
+			<strong>Koordination zwischen den Frames:</strong> VOE-Iframe und <code>aniworld.to</code> tauschen über <code>window.postMessage</code> Anime-Infos, Nächste-Folge-Status, Prefetching, In-Page-Wechsel, Autoplay-Bestätigungen, Gesehen-Status und DOM-Fullscreen aus.
+		</li>
+	</ol>
+</Steps>
+
+## Dateistruktur
+
+| Datei | Aufgabe |
+| --- | --- |
+| `manifest.json` | Manifest-V2-Metadaten, Berechtigungen, Content-Script-Regeln & Firefox-Mindestversion |
+| `src/defaults.js` | Zentrale `DEFAULT_SETTINGS` als Single Source of Truth |
+| `src/background.js` | AniSkip-/AniList-/Kitsu-Proxy, Redirect-Auflösung, Iframe-Injection, Fenster-Fullscreen-Fallback |
+| `src/aniworld.js` | Seiten-Parsing, Sprachspeicher, In-Page-Episodenwechsel, DOM-Fullscreen, Gesehen-Sync |
+| `src/content.js` | VOE-JWPlayer-Overlay, Skip-Logik, Balken-Markierungen, Geschwindigkeitsregler, Autoplay-Controller, AniSkip-Panel |
+| `src/styles.css` | Overlay-Styling und CSS-Variablen für `.theme-aniworld` und `.theme-classic` |
+| `src/popup.html` / `src/popup.js` | Einstellungs-UI mit EN/DE-Übersetzung, Live-Push an den Tab, Color-Picker & Reset |
+
+## Berechtigungen im Manifest
+
+Alle Berechtigungen sind vorab in `manifest.json` deklariert, sodass Firefox sie bereits bei der Installation vollständig anzeigt:
+
+| Berechtigung | Grund |
+| --- | --- |
+| `storage` | Lokales Speichern von Einstellungen, MAL-Cache, bevorzugter Geschwindigkeit und Sprachspur. |
+| `activeTab` | Überträgt geänderte Einstellungen aus dem Popup sofort ohne Reload in den aktuellen Tab. |
+| `webNavigation` | Erkennt das Laden und Wechseln von VOE-Subframes für eine zuverlässige Overlay-Injection (auch nach In-Page-Wechseln). |
+| `<all_urls>` | Injection in VOE-Iframes mit häufig wechselnden Mirror-Domains sowie Auflösung von Weiterleitungen. |
+| `https://api.aniskip.com/*` | Abrufen, Bewerten und Einreichen von Community-Skip-Zeiten. |
+
+## Datenschutz
+
+<CardGrid cols={2}>
+	<Card title="Rein lokale Speicherung" tag="Privat">
+		Einstellungen, Anime-Cache, Geschwindigkeit und Sprachwahl bleiben ausschließlich in <code>browser.storage.local</code> — nichts wird auf eigene Server hochgeladen.
+	</Card>
+	<Card title="Kein Tracking, kein Account" tag="Zero Telemetry">
+		Keine Analytics, keine Werbenetzwerke, kein eigener Server. Eine zufällige lokale UUID (<code>userId</code>) wird nur mitgesendet, wenn du selbst Skip-Zeiten bei AniSkip einreichst.
+	</Card>
+</CardGrid>
+
+<Callout type="info" title="Externe Anfragen">
+	Die Erweiterung kommuniziert ausschließlich mit <code>aniworld.to</code> (Same-Origin-Seitenabruf &amp; Gesehen-Status wenn eingeloggt), <code>api.aniskip.com</code> (Skip-Segmente) sowie <code>graphql.anilist.co</code> / <code>kitsu.io</code> (MAL-ID-Suche).
+</Callout>

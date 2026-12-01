@@ -1,0 +1,304 @@
+---
+import { SITE, docUrl, withBase, type Lang } from "../data/site";
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+const copy = {
+	en: {
+		eyebrow: `Firefox & Zen Browser · v${SITE.version}`,
+		titleStart: "Watch AniWorld without",
+		titleGrad: "interruptions.",
+		lede: "Auto-skip openings, endings and recaps on aniworld.to using community AniSkip timestamps — with seamless in-page episode switching, DOM fullscreen for Firefox & Zen Browser, playback speed controls and persistent language memory.",
+		ctaInstall: "Add to Firefox",
+		ctaUsage: "Read Usage Guide",
+		ctaDocs: "Installation",
+		facts: [
+			{ text: `v${SITE.version} · current`, green: true },
+			{ text: `Firefox ${SITE.minFirefoxVersion}+ & Zen Browser`, green: false },
+			{ text: "Desktop & Android", green: false },
+			{ text: "MIT Licensed", green: false },
+		],
+		visualLabel: "Desktop & mobile overlay on VOE",
+		visualBadge: "Zero telemetry",
+		featuresKicker: "Capabilities",
+		featuresTitle: "Built for binge-watching, out of your way",
+		featuresSub:
+			"Everything runs inside the VOE player iframe and stays synchronized with aniworld.to — no page reloads, no lost fullscreen, and conservative defaults until you turn on auto-skip.",
+		features: [
+			{
+				wide: true,
+				green: true,
+				title: "In-Page Next Episode, Autoplay & Zen-Ready Fullscreen",
+				body: "Switches to the next episode (and even the next season, skipping movies) without reloading the page. Uses real DOM fullscreen on the player wrapper so Zen Browser hides both sidebar and topbar while playback continues uninterrupted.",
+			},
+			{
+				wide: false,
+				green: false,
+				title: "Smart Skip & 90s Fallback",
+				body: "Skips OP, ED and Recap segments manually or automatically with configurable skip offset (−5 s to +5 s). Outside known segments, jump 90 seconds and submit new timestamps to AniSkip in one click.",
+			},
+			{
+				wide: false,
+				green: false,
+				title: "Playback Speed Control",
+				body: "Adjust speed from 0.25× to 5× in 0.25× steps, click the readout to snap back to 1.0×, and persist your preferred speed across episodes.",
+			},
+			{
+				wide: false,
+				green: false,
+				title: "Persistent Language & Watched Sync",
+				body: "Remembers your preferred audio/subtitle track (de, ja+de, ja+en) on aniworld.to and marks episodes watched automatically when signed in.",
+			},
+			{
+				wide: false,
+				green: true,
+				title: "Two Themes & Custom Markers",
+				body: "Switch between AniWorld (petrol/indigo) and Classic (dark/pink-violet), choose English or German UI, and customize timeline marker colours and opacity.",
+			},
+		],
+		qsKicker: "Quickstart",
+		qsTitle: "Up and running in 30 seconds",
+		qsSub: "No account, no configuration required — install once and open any episode on aniworld.to.",
+		steps: [
+			{
+				title: "Install from Mozilla Add-ons",
+				body: "Add AniWorld AP [fork] in Firefox Desktop, Zen Browser or Firefox for Android with automatic signed updates.",
+			},
+			{
+				title: "Open any episode on aniworld.to",
+				body: "Start the VOE player. The extension detects the anime, season and episode automatically and highlights OP/ED/Recap markers on the timeline.",
+			},
+			{
+				title: "Tune your workflow",
+				body: "Click the toolbar icon to toggle auto-skip, adjust skip offset, change marker colours or switch themes — changes apply live without reloading.",
+			},
+		],
+		ctaTitle: "Want to see every control and shortcut?",
+		ctaBody: "Walk through the annotated VOE overlay, skip panel, fullscreen shortcuts, and troubleshooting tips.",
+		ctaBtnPrimary: "Open Usage Guide",
+		ctaBtnSecondary: "Settings Reference",
+	},
+	de: {
+		eyebrow: `Firefox & Zen Browser · v${SITE.version}`,
+		titleStart: "AniWorld schauen ohne",
+		titleGrad: "Unterbrechungen.",
+		lede: "Überspringt Intros, Outros und Recaps auf aniworld.to mit Community-Zeiten der AniSkip-API — inklusive nahtlosem In-Page-Folgenwechsel, echtem DOM-Fullscreen für Firefox & Zen Browser, Geschwindigkeitsregler und Sprachspeicher.",
+		ctaInstall: "Für Firefox installieren",
+		ctaUsage: "Usage-Guide lesen",
+		ctaDocs: "Installation",
+		facts: [
+			{ text: `v${SITE.version} · aktuell`, green: true },
+			{ text: `Firefox ${SITE.minFirefoxVersion}+ & Zen Browser`, green: false },
+			{ text: "Desktop & Android", green: false },
+			{ text: "MIT-Lizenz", green: false },
+		],
+		visualLabel: "Desktop- & Mobile-Overlay im VOE-Player",
+		visualBadge: "Kein Tracking",
+		featuresKicker: "Funktionen",
+		featuresTitle: "Gemacht fürs Durchschauen — ohne im Weg zu stehen",
+		featuresSub:
+			"Alle Bedienelemente laufen direkt im VOE-Player und synchronisieren sich mit aniworld.to — ohne Seiten-Reload, ohne verlorenen Vollbildmodus und mit konservativen Standardwerten.",
+		features: [
+			{
+				wide: true,
+				green: true,
+				title: "In-Page-Folgenwechsel, Autoplay & Zen-Browser-Fullscreen",
+				body: "Wechselt am Folgenende ohne Seiten-Reload zur nächsten Episode (inkl. Staffelübergang ohne Filme). Nutzt echten DOM-Fullscreen auf dem Player-Container, sodass auch Zen Browser Sidebar und Topbar komplett ausblendet.",
+			},
+			{
+				wide: false,
+				green: false,
+				title: "Smart-Skip & 90s-Fallback",
+				body: "Überspringt Intro, Outro und Recap manuell oder automatisch mit einstellbarem Versatz (−5 s bis +5 s). Ohne vorhandene Zeiten springt der Button 90 s vor und bietet direktes Einreichen bei AniSkip.",
+			},
+			{
+				wide: false,
+				green: false,
+				title: "Geschwindigkeitsregler",
+				body: "Regle das Tempo von 0,25× bis 5× in 0,25×-Schritten, klicke die Anzeige zum Zurücksetzen auf 1,0× und merke dir das Tempo über Episoden hinweg.",
+			},
+			{
+				wide: false,
+				green: false,
+				title: "Sprachspeicher & Gesehen-Status",
+				body: "Merkt sich deine gewählte Audio-/Untertitelspur (de, ja+de, ja+en) auf aniworld.to und markiert Episoden im eingeloggten Zustand automatisch als gesehen.",
+			},
+			{
+				wide: false,
+				green: true,
+				title: "Zwei Themes & eigene Farben",
+				body: "Wähle zwischen AniWorld (Petrol/Indigo) und Klassisch (Dunkel/Pink-Violett), Deutsch oder Englisch sowie individuellen Marker-Farben und Deckkraft.",
+			},
+		],
+		qsKicker: "Schnellstart",
+		qsTitle: "In 30 Sekunden startklar",
+		qsSub: "Kein Account, keine Einrichtung nötig — einmal installieren und beliebige Folge auf aniworld.to öffnen.",
+		steps: [
+			{
+				title: "Über Mozilla Add-ons installieren",
+				body: "Installiere AniWorld AP [fork] in Firefox Desktop, Zen Browser oder Firefox für Android mit automatischen signierten Updates.",
+			},
+			{
+				title: "Episode auf aniworld.to starten",
+				body: "VOE-Player starten — Anime, Staffel und Episode werden automatisch erkannt und Intro/Outro/Recap direkt auf der Zeitleiste markiert.",
+			},
+			{
+				title: "Nach Wunsch anpassen",
+				body: "Über das Toolbar-Icon kannst du Auto-Skip, Versatz, Farben oder das Design anpassen — jede Änderung wirkt sofort ohne Reload.",
+			},
+		],
+		ctaTitle: "Alle Bedienelemente & Shortcuts im Überblick",
+		ctaBody: "Im Usage-Guide findest du die komplette Übersicht über das Player-Overlay, das Skip-Panel, Tastenkürzel und Tipps.",
+		ctaBtnPrimary: "Zum Usage-Guide",
+		ctaBtnSecondary: "Alle Einstellungen",
+	},
+}[lang];
+---
+
+<main>
+	<section class="landing-hero">
+		<div class="wrap hero-grid">
+			<div>
+				<div class="eyebrow">
+					<span class="eyebrow-dot"></span>
+					<span>{copy.eyebrow}</span>
+				</div>
+				<h1 class="hero-title">
+					{copy.titleStart} <span class="grad">{copy.titleGrad}</span>
+				</h1>
+				<p class="hero-lede">{copy.lede}</p>
+
+				<div class="hero-actions">
+					<a class="btn btn-primary" href={SITE.amoUrl} target="_blank" rel="noreferrer">
+						<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+							<path
+								d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Zm3.3 6.1-3.9 6.2a.7.7 0 0 1-1.2 0L4.1 8.9a.7.7 0 1 1 1.2-.7l1.5 2.4 3.3-5.2a.7.7 0 1 1 1.2.7Z"
+							></path>
+						</svg>
+						{copy.ctaInstall}
+					</a>
+					<a class="btn btn-ghost" href={docUrl(lang, "usage")}>{copy.ctaUsage}</a>
+					<a class="btn btn-ghost" href={docUrl(lang, "getting-started")}>{copy.ctaDocs}</a>
+				</div>
+
+				<div class="hero-facts">
+					{
+						copy.facts.map((fact) => (
+							<span class={`fact-pill ${fact.green ? "green" : ""}`}>
+								<span class="dot" />
+								{fact.text}
+							</span>
+						))
+					}
+				</div>
+			</div>
+
+			<div class="hero-visual">
+				<img
+					src={withBase("/img/device-shot.png")}
+					alt="AniWorld AP running on desktop and mobile Firefox"
+					loading="eager"
+				/>
+				<div class="hero-visual-caption">
+					<span>{copy.visualLabel}</span>
+					<span class="chip chip-green">{copy.visualBadge}</span>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="landing-section">
+		<div class="wrap">
+			<div class="section-header">
+				<div class="section-kicker">{copy.featuresKicker}</div>
+				<h2 class="section-title">{copy.featuresTitle}</h2>
+				<p class="section-sub">{copy.featuresSub}</p>
+			</div>
+
+			<div class="bento-grid">
+				{
+					copy.features.map((f, i) => (
+						<article class={`bento-card ${f.wide ? "wide" : ""}`}>
+							<div class={`bento-icon ${f.green ? "green" : ""}`} aria-hidden="true">
+								{i === 0 && (
+									<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+										<polygon points="5 4 15 12 5 20 5 4" />
+										<line x1="19" y1="5" x2="19" y2="19" />
+									</svg>
+								)}
+								{i === 1 && (
+									<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+										<path d="M5 12h14" />
+										<path d="M13 6l6 6-6 6" />
+									</svg>
+								)}
+								{i === 2 && (
+									<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+										<circle cx="12" cy="12" r="9" />
+										<path d="M12 7v5l3 2" />
+									</svg>
+								)}
+								{i === 3 && (
+									<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+										<circle cx="12" cy="12" r="10" />
+										<path d="M2 12h20" />
+										<path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+									</svg>
+								)}
+								{i === 4 && (
+									<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+										<circle cx="12" cy="12" r="9" />
+										<path d="M12 3v9h9" />
+									</svg>
+								)}
+							</div>
+							<h3>{f.title}</h3>
+							<p>{f.body}</p>
+						</article>
+					))
+				}
+			</div>
+		</div>
+	</section>
+
+	<section class="landing-section">
+		<div class="wrap">
+			<div class="section-header">
+				<div class="section-kicker">{copy.qsKicker}</div>
+				<h2 class="section-title">{copy.qsTitle}</h2>
+				<p class="section-sub">{copy.qsSub}</p>
+			</div>
+
+			<div class="quickstart-grid">
+				{
+					copy.steps.map((s, idx) => (
+						<div class="qs-step">
+							<div class="qs-num">{idx + 1}</div>
+							<h3>{s.title}</h3>
+							<p>{s.body}</p>
+						</div>
+					))
+				}
+			</div>
+		</div>
+	</section>
+
+	<section class="landing-section">
+		<div class="wrap">
+			<div class="cta-banner">
+				<div>
+					<h2>{copy.ctaTitle}</h2>
+					<p>{copy.ctaBody}</p>
+				</div>
+				<div style="display: flex; flex-wrap: wrap; gap: 10px;">
+					<a class="btn btn-primary" href={docUrl(lang, "usage")}>{copy.ctaBtnPrimary}</a>
+					<a class="btn btn-ghost" href={docUrl(lang, "settings")}>{copy.ctaBtnSecondary}</a>
+				</div>
+			</div>
+		</div>
+	</section>
+</main>

@@ -1,0 +1,34 @@
+---
+interface Props {
+	cols?: 2 | 3;
+}
+
+const { cols = 2 } = Astro.props;
+---
+
+<div class={`mdx-card-grid cols-${cols}`}>
+	<slot />
+</div>
+
+<style>
+	.mdx-card-grid {
+		display: grid;
+		gap: 14px;
+		margin: 18px 0 24px;
+	}
+
+	.cols-2 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.cols-3 {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	@media (max-width: 720px) {
+		.cols-2,
+		.cols-3 {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

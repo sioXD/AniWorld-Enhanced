@@ -1,0 +1,209 @@
+---
+import type { Lang } from "../../data/site";
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+const labels =
+	lang === "de"
+		? {
+				title: "Theme-Vorschau",
+				aniworld: "AniWorld (Standard)",
+				classic: "Klassisch",
+				skip: "Skip",
+				badge: "Intro",
+				hint: "Gilt gleichzeitig für das Popup, das Toolbar-Icon und das Player-Overlay.",
+			}
+		: {
+				title: "Interactive Theme Preview",
+				aniworld: "AniWorld (Default)",
+				classic: "Classic",
+				skip: "Skip",
+				badge: "Opening",
+				hint: "Applied simultaneously to the settings popup, toolbar icon, and VOE player overlay.",
+			};
+---
+
+<div class="theme-preview" data-preview-theme="aniworld">
+	<div class="tp-header">
+		<span class="tp-title">{labels.title}</span>
+		<div class="tp-tabs" role="tablist">
+			<button type="button" class="tp-tab active" data-set-theme="aniworld">{labels.aniworld}</button>
+			<button type="button" class="tp-tab" data-set-theme="classic">{labels.classic}</button>
+		</div>
+	</div>
+
+	<div class="tp-stage">
+		<div class="tp-mock-controls">
+			<div class="tp-speed">
+				<span>−</span>
+				<span class="tp-speed-val">1.0x</span>
+				<span>+</span>
+			</div>
+			<div class="tp-skip">
+				<span class="tp-skip-text">{labels.skip}</span>
+				<span class="tp-skip-badge">{labels.badge}</span>
+			</div>
+		</div>
+	</div>
+	<p class="tp-hint">{labels.hint}</p>
+</div>
+
+<script>
+	document.querySelectorAll<HTMLElement>(".theme-preview").forEach((box) => {
+		const buttons = box.querySelectorAll<HTMLButtonElement>(".tp-tab");
+		buttons.forEach((btn) => {
+			btn.addEventListener("click", () => {
+				const theme = btn.dataset.setTheme || "aniworld";
+				box.dataset.previewTheme = theme;
+				buttons.forEach((b) => b.classList.toggle("active", b === btn));
+			});
+		});
+	});
+</script>
+
+<style>
+	.theme-preview {
+		--tp-glass: rgba(18, 28, 34, 0.88);
+		--tp-accent: #637cf9;
+		--tp-accent-2: #8b5cf6;
+		--tp-border: rgba(255, 255, 255, 0.12);
+		border: 1px solid var(--border);
+		border-radius: 14px;
+		background: var(--bg-surface);
+		padding: 16px;
+		margin: 20px 0 26px;
+	}
+
+	.theme-preview[data-preview-theme="classic"] {
+		--tp-glass: rgba(12, 12, 18, 0.9);
+		--tp-accent: #ff3366;
+		--tp-accent-2: #7c3aed;
+		--tp-border: rgba(255, 51, 102, 0.35);
+	}
+
+	.tp-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		margin-bottom: 14px;
+	}
+
+	.tp-title {
+		font-family: var(--mono);
+		font-size: 0.74rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.tp-tabs {
+		display: inline-flex;
+		gap: 4px;
+		padding: 3px;
+		border-radius: 9px;
+		background: var(--bg);
+		border: 1px solid var(--border);
+	}
+
+	.tp-tab {
+		font: inherit;
+		font-size: 0.8rem;
+		font-weight: 500;
+		padding: 5px 11px;
+		border-radius: 6px;
+		border: none;
+		background: transparent;
+		color: var(--muted);
+		cursor: pointer;
+		transition: background-color 0.15s ease, color 0.15s ease;
+	}
+
+	.tp-tab.active {
+		background: var(--bg-elev-2);
+		color: var(--text);
+	}
+
+	.tp-stage {
+		border-radius: 10px;
+		padding: 28px 20px;
+		background:
+			radial-gradient(circle at 75% 30%, color-mix(in srgb, var(--tp-accent) 20%, transparent), transparent 60%),
+			#05090c;
+		border: 1px solid var(--border);
+		display: flex;
+		justify-content: flex-end;
+		align-items: flex-end;
+	}
+
+	.tp-mock-controls {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		width: 148px;
+	}
+
+	.tp-speed {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.tp-speed span {
+		height: 32px;
+		min-width: 32px;
+		border-radius: 8px;
+		background: var(--tp-glass);
+		border: 1px solid var(--tp-border);
+		display: grid;
+		place-items: center;
+		font-weight: 700;
+		font-size: 0.9rem;
+		color: #fff;
+	}
+
+	.tp-speed .tp-speed-val {
+		flex: 1;
+		font-family: var(--mono);
+		font-size: 0.8rem;
+		color: var(--tp-accent);
+	}
+
+	.tp-skip {
+		height: 46px;
+		border-radius: 10px;
+		background: var(--tp-glass);
+		border: 1px solid var(--tp-border);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		font-weight: 700;
+		font-size: 0.88rem;
+	}
+
+	.tp-skip-text {
+		background: linear-gradient(135deg, var(--tp-accent), var(--tp-accent-2));
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+	}
+
+	.tp-skip-badge {
+		font-size: 0.72rem;
+		padding: 2px 7px;
+		border-radius: 5px;
+		color: #fff;
+		background: linear-gradient(135deg, var(--tp-accent), var(--tp-accent-2));
+	}
+
+	.tp-hint {
+		margin: 10px 0 0 !important;
+		font-size: 0.82rem;
+		color: var(--muted) !important;
+	}
+</style>

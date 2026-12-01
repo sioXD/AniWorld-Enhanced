@@ -1,0 +1,101 @@
+---
+import { docUrl, type Lang } from "../data/site";
+import { SIDEBAR_NAV, UI_STRINGS } from "../data/nav";
+
+interface Props {
+	lang: Lang;
+	currentSlug: string;
+}
+
+const { lang, currentSlug } = Astro.props;
+const groups = SIDEBAR_NAV[lang];
+const t = UI_STRINGS[lang];
+---
+
+<aside class="sidebar" aria-label={t.menuLabel}>
+	{
+		groups.map((group) => (
+			<div class="sidebar-group">
+				<div class="sidebar-title">{group.title}</div>
+				<ul class="sidebar-list">
+					{group.items.map((item) => (
+						<li>
+							<a
+								href={docUrl(lang, item.slugKey)}
+								class={`sidebar-link ${currentSlug === item.slugKey ? "active" : ""}`}
+								aria-current={currentSlug === item.slugKey ? "page" : undefined}
+							>
+								<span>{item.label}</span>
+								{item.badge && <span class="sidebar-badge">{item.badge}</span>}
+							</a>
+						</li>
+					))}
+				</ul>
+			</div>
+		))
+	}
+</aside>
+
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<nav class="mobile-drawer" id="mobile-drawer" aria-label={t.menuLabel}>
+	<div class="drawer-header">
+		<span class="sidebar-title" style="margin: 0; padding: 0;">{t.navDocs}</span>
+		<button type="button" class="mobile-menu-btn" id="mobile-menu-close" aria-label={t.closeMenu} style="display: inline-flex;">
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+				<line x1="18" y1="6" x2="6" y2="18" />
+				<line x1="6" y1="6" x2="18" y2="18" />
+			</svg>
+		</button>
+	</div>
+
+	<div class="sidebar-group">
+		<ul class="sidebar-list">
+			<li>
+				<a href={docUrl(lang)} class="sidebar-link">{t.homeLabel}</a>
+			</li>
+		</ul>
+	</div>
+
+	{
+		groups.map((group) => (
+			<div class="sidebar-group">
+				<div class="sidebar-title">{group.title}</div>
+				<ul class="sidebar-list">
+					{group.items.map((item) => (
+						<li>
+							<a
+								href={docUrl(lang, item.slugKey)}
+								class={`sidebar-link ${currentSlug === item.slugKey ? "active" : ""}`}
+								aria-current={currentSlug === item.slugKey ? "page" : undefined}
+							>
+								<span>{item.label}</span>
+								{item.badge && <span class="sidebar-badge">{item.badge}</span>}
+							</a>
+						</li>
+					))}
+				</ul>
+			</div>
+		))
+	}
+</nav>
+
+<script>
+	const openBtn = document.getElementById("mobile-menu-open");
+	const closeBtn = document.getElementById("mobile-menu-close");
+	const drawer = document.getElementById("mobile-drawer");
+	const backdrop = document.getElementById("drawer-backdrop");
+
+	function setOpen(open: boolean) {
+		drawer?.classList.toggle("open", open);
+		backdrop?.classList.toggle("open", open);
+		openBtn?.setAttribute("aria-expanded", String(open));
+		document.body.style.overflow = open ? "hidden" : "";
+	}
+
+	openBtn?.addEventListener("click", () => setOpen(true));
+	closeBtn?.addEventListener("click", () => setOpen(false));
+	backdrop?.addEventListener("click", () => setOpen(false));
+	document.addEventListener("keydown", (e) => {
+		if (e.key === "Escape") setOpen(false);
+	});
+</script>

@@ -1,0 +1,46 @@
+---
+import { withBase } from "../../data/site";
+
+interface Props {
+	src: string;
+	alt: string;
+	caption?: string;
+	maxWidth?: string;
+}
+
+const { src, alt, caption, maxWidth } = Astro.props;
+const resolvedSrc = src.startsWith("http") ? src : withBase(src);
+---
+
+<figure class="mdx-figure" style={maxWidth ? `max-width: ${maxWidth};` : undefined}>
+	<div class="mdx-figure-frame">
+		<img src={resolvedSrc} alt={alt} loading="lazy" />
+	</div>
+	{caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+	.mdx-figure {
+		margin: 22px 0 26px;
+	}
+
+	.mdx-figure-frame {
+		border-radius: 14px;
+		padding: 8px;
+		background: var(--bg-surface);
+		border: 1px solid var(--border-strong);
+		box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+	}
+
+	.mdx-figure-frame img {
+		display: block;
+		width: 100%;
+		border-radius: 8px;
+	}
+
+	figcaption {
+		margin-top: 10px;
+		font-size: 0.83rem;
+		color: var(--muted);
+	}
+</style>

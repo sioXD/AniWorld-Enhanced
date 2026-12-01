@@ -1,0 +1,42 @@
+---
+title: Einstellungen
+description: Alle Optionen des AniWorld-AP-Popups mit Storage-Keys, Standardwerten und interaktiver Theme-Vorschau.
+eyebrow: 03 · Referenz
+order: 3
+lang: de
+slugKey: settings
+---
+
+import Callout from "../../../components/mdx/Callout.astro";
+import Figure from "../../../components/mdx/Figure.astro";
+import SettingsTable from "../../../components/mdx/SettingsTable.astro";
+import ThemePreview from "../../../components/mdx/ThemePreview.astro";
+
+## Aufbau des Popups
+
+Alle Standardwerte liegen zentral als ein Objekt in `src/defaults.js` und werden von Popup, Background-Script und VOE-Content-Script gemeinsam gelesen. Jede Änderung wird sofort in `browser.storage.local` gespeichert und ohne Seiten-Reload direkt an den aktiven Tab übertragen.
+
+Das Popup ist in drei Tabs gegliedert:
+
+- **Allgemein** — Auto-Skip pro Segmenttyp, Anzeige von Skip-Button & Geschwindigkeitsregler sowie Nächste-Folge-/Autoplay-Optionen.
+- **Design** — UI-Sprache (`en` / `de`), Theme (`aniworld` / `classic`) sowie Farben und Deckkraft der Fortschrittsbalken-Markierungen.
+- **Erweitert** — Skip-Versatz (`−5 s` bis `+5 s`) und der zweistufige **Zurücksetzen**-Button (erfordert einen zweiten Klick zur Bestätigung).
+
+<Figure
+	src="/img/screenshot-popup.png"
+	alt="Das Einstellungs-Popup von AniWorld AP im AniWorld-Theme mit geöffnetem Tab Allgemein."
+	caption="Einstellungs-Popup im Standard-Theme AniWorld."
+	maxWidth="360px"
+/>
+
+## Designs (Themes)
+
+<ThemePreview lang="de" />
+
+## Alle Einstellungen im Überblick
+
+<SettingsTable lang="de" />
+
+<Callout type="note" title="Weitere lokal gespeicherte Werte">
+	Zusätzlich zu <code>DEFAULT_SETTINGS</code> speichert AniWorld AP lokal in <code>browser.storage.local</code> deine auf <code>aniworld.to</code> gewählte Sprachspur (<code>preferredLanguage</code>), deine letzte Abspielgeschwindigkeit (<code>preferredSpeed</code>) sowie den MAL-Lookup-Cache (<code>animeCache</code>).
+</Callout>

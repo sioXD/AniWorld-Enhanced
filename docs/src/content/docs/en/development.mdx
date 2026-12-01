@@ -1,0 +1,83 @@
+---
+title: Development & Releases
+description: Local development workflow, web-ext packaging, automated GitHub Releases & AMO publishing, and building these Astro docs.
+eyebrow: 05 · Contributors
+order: 5
+lang: en
+slugKey: development
+---
+
+import Callout from "../../../components/mdx/Callout.astro";
+import Steps from "../../../components/mdx/Steps.astro";
+import { SITE } from "../../../data/site";
+
+## Zero-toolchain extension codebase
+
+The extension itself uses **vanilla JavaScript** — no bundler, no TypeScript, no npm dependencies at runtime. Node.js is only needed for packaging (`web-ext`) and for building the documentation site under `docs/`.
+
+### Local development
+
+<Steps>
+	<ol>
+		<li>
+			Edit the extension files directly under <code>src/</code>.
+		</li>
+		<li>
+			Open <code>about:debugging#/runtime/this-firefox</code> in Firefox or Zen Browser → click <strong>Load Temporary Add-on…</strong> → select <code>manifest.json</code>.
+		</li>
+		<li>
+			After editing files, click <strong>Reload</strong> in <code>about:debugging</code> and refresh the <code>aniworld.to</code> tab.
+		</li>
+	</ol>
+</Steps>
+
+<Callout type="tip" title="Adding a new setting">
+	Add one entry to <code>DEFAULT_SETTINGS</code> in <code>src/defaults.js</code>, one <code>.setting-row</code> with a matching <code>id</code> in <code>src/popup.html</code>, and two translation keys (<code>en</code>/<code>de</code>) in <code>src/popup.js</code>. Load/save logic is derived automatically from the DOM.
+</Callout>
+
+## Packaging
+
+Install `web-ext` globally once (`npm install --global web-ext`), then run the pack script for your OS:
+
+```powershell
+# Windows
+powershell -File pack.ps1
+```
+
+```bash
+# Linux / macOS
+./pack.sh
+```
+
+Both scripts stamp the version from `manifest.json` and the current build date into `src/popup.html`, then build the Firefox package into `web-ext-artifacts/`. Ignore rules for `web-ext lint`, `build`, and `sign` live in a single shared config: `.web-ext-config.mjs` (which excludes `docs/`, `.github/`, `.agents/`, Markdown files, and pack scripts).
+
+```bash
+# Validate the add-on package without building a ZIP
+web-ext lint
+```
+
+## Automated releases (CI/CD)
+
+To cut a release, bump `"version"` in `manifest.json` and push to `main`:
+
+```bash
+# Update "version" in manifest.json first (current: {SITE.version})
+git add manifest.json
+git commit -m "bump version to 1.8.1"
+git push origin main
+```
+
+The GitHub Actions workflow in `.github/workflows/release.yml` detects the version change, runs `pack.ps1`, creates the matching `v<version>` tag and GitHub Release with the built `.zip`, and — when `AMO_ENABLED=true` and AMO JWT secrets are configured — signs and publishes the release to Mozilla Add-ons automatically.
+
+## Working on the documentation (`docs/`)
+
+This documentation site is built with **Astro + MDX** inside `docs/`. It reads the extension version directly from `../manifest.json` at build time so the docs never drift out of sync with releases.
+
+```bash
+cd docs
+npm install
+npm run dev      # local preview at http://localhost:4321/Aniworld-AP/
+npm run build    # static production build into docs/dist/
+```
+
+Pushing changes in `docs/` or `manifest.json` to `main` triggers `.github/workflows/docs.yml`, which builds the Astro site and deploys it to GitHub Pages.

@@ -1,0 +1,120 @@
+---
+title: Bedienung & Usage
+description: Alle Bedienelemente im VOE-Player-Overlay, Skip- & AniSkip-Einreichungen, Fullscreen in Firefox & Zen Browser sowie Tipps zur Fehlerbehebung.
+eyebrow: 02 · Usage
+order: 2
+lang: de
+slugKey: usage
+---
+
+import Callout from "../../../components/mdx/Callout.astro";
+import Card from "../../../components/mdx/Card.astro";
+import CardGrid from "../../../components/mdx/CardGrid.astro";
+import Kbd from "../../../components/mdx/Kbd.astro";
+import OverlayShowcase from "../../../components/mdx/OverlayShowcase.astro";
+import Steps from "../../../components/mdx/Steps.astro";
+import { docUrl } from "../../../data/site";
+
+## Das VOE-Player-Overlay
+
+Sobald du auf `aniworld.to` eine Folge über den Hoster **VOE** abspielst, injiziert AniWorld AP alle Bedienelemente direkt in den Player-Container. Sie blenden sich synchron mit den JWPlayer-Steuerelementen aus und bleiben im Vollbildmodus sichtbar.
+
+<OverlayShowcase lang="de" />
+
+<Callout type="info" title="Automatisches Ausblenden mit der Player-Leiste">
+	Alle Overlay-Elemente verschwinden automatisch, sobald JWPlayer seine Steuerleiste bei Inaktivität ausblendet — außer das AniSkip-Panel ist gerade geöffnet.
+</Callout>
+
+## Intros, Outros & Recaps überspringen
+
+### Manueller Skip & 90-Sekunden-Fallback
+
+- Sobald die Wiedergabe ein bekanntes **Intro**, **Outro** oder **Recap** erreicht, zeigt der **Skip-Button** den Segmenttyp als farbiges Badge. Ein Klick springt direkt ans Segmentende (zuzüglich deinem eingestellten **Skip-Versatz**).
+- Mit aktiviertem **Skip-Button immer anzeigen** (Standard) bleibt der Button auch außerhalb bekannter Segmente sichtbar und springt beim Klick **90 Sekunden** vor.
+- Wenn für eine Episode noch keine Community-Zeiten existieren, erscheint nach einem manuellen 90-Sekunden-Skip eine **30-Sekunden-Bestätigungsleiste** direkt am Button: Per **✓** kannst du das Segment direkt bei AniSkip einreichen, per **✗** verwirfst du den Vorschlag.
+
+### Auto-Skip aktivieren
+
+Auto-Skip ist standardmäßig **deaktiviert**, damit nichts unerwartet springt. Öffne das Popup → **Allgemein → Auto-Skip**, um es gezielt pro Segmenttyp einzuschalten:
+
+- **Intro überspringen** (`autoSkipOp`)
+- **Outro überspringen** (`autoSkipEd`)
+- **Recap überspringen** (`autoSkipRecap`)
+
+Unter **Erweitert → Skip-Versatz** (`−5 s` bis `+5 s` in `0,5 s`-Schritten, Standard `−5 s`) stellst du ein, ob der Sprung wenige Sekunden vor oder nach dem exakten Schnitt landet.
+
+## Das AniSkip-Panel nutzen
+
+Klicke oben rechts im Player auf das **`i`-Symbol**, um das AniSkip-Panel zu öffnen:
+
+<CardGrid cols={2}>
+	<Card title="Anime-Zuordnung prüfen & ändern">
+		Zeigt den erkannten Anime, Staffel, Episode und die MyAnimeList-ID. Falls bei mehreren Staffeln oder Spin-offs der falsche Eintrag gewählt wurde, klicke auf <strong>Ändern</strong> und suche manuell — die Auswahl wird pro Staffel zwischengespeichert.
+	</Card>
+	<Card title="Zeiten bewerten & einreichen">
+		Bewerte bestehende Community-Segmente positiv/negativ oder klicke auf <strong>Einreichen</strong>, um Start und Ende direkt aus der aktuellen Videozeit zu übernehmen und an AniSkip zu senden.
+	</Card>
+</CardGrid>
+
+## Geschwindigkeitsregler
+
+Direkt über dem Skip-Button liegt der Geschwindigkeitsregler:
+
+- **`−`** / **`+`** verändert das Tempo zwischen **`0,25×`** und **`5,0×`** in `0,25×`-Schritten.
+- Ein Klick auf den Mittelwert (z. B. **`1.5x`**) setzt das Tempo sofort wieder auf **`1,0×`** zurück.
+- Mit aktiviertem **Geschwindigkeit merken** (Standard) wird dein gewähltes Tempo automatisch in die nächste Folge übernommen.
+
+## Nächste Folge, Autoplay & Fullscreen
+
+### Nahtloser In-Page-Episodenwechsel
+
+Wenn eine Folge endet — oder du auf den **Nächste-Folge-Button** neben dem Zahnrad in der JWPlayer-Leiste klickst — wechselt AniWorld AP **ohne vollständigen Seiten-Reload**:
+
+<Steps>
+	<ol>
+		<li>
+			<strong>Prefetch im Hintergrund:</strong> Rund 2 Minuten vor Folgenende werden die HTML-Daten der nächsten Episode und die aufgelöste VOE-URL bereits vorab geladen.
+		</li>
+		<li>
+			<strong>Aktualisierung ohne Reload:</strong> Breadcrumbs, Titel, Beschreibung, Sprach-/Hoster-Auswahl, Staffel-/Episodenliste und Browser-URL werden per <code>history.pushState</code> aktualisiert, während <code>.player-wrap</code> und <code>#player-iframe</code> erhalten bleiben.
+		</li>
+		<li>
+			<strong>Staffelübergänge:</strong> Am Ende einer Staffel (z. B. <code>S01E24</code>) springt AniWorld AP direkt zu <code>S02E01</code> — Film-/Special-Staffeln (<code>staffel-0</code>) und noch nicht erschienene <code>.upcoming</code>-Folgen werden übersprungen.
+		</li>
+		<li>
+			<strong>Autoplay mit Ton (inkl. sicherem Fallback):</strong> Weil der Player-Frame sich selbst im selben Kontext navigiert, bleibt die User-Activation erhalten und das Video startet direkt mit Ton. Blockiert der Browser Audio dennoch, startet die Folge stumm mit Hinweis — ein Klick oder Tastendruck schaltet den Ton sofort frei.
+		</li>
+	</ol>
+</Steps>
+
+### Fullscreen in Firefox & Zen Browser
+
+Normaler Iframe-Fullscreen wird von Firefox sofort beendet, sobald der Player zur nächsten Folge navigiert. AniWorld AP fängt deshalb den JWPlayer-Fullscreen-Button sowie die Taste <Kbd>F</Kbd> ab und aktiviert **echten DOM-Fullscreen auf dem äußeren `.player-wrap`-Container**:
+
+- **Überlebt Episodenwechsel:** Da die äußere `aniworld.to`-Seite und `.player-wrap` beim In-Page-Wechsel im DOM bleiben, läuft der Vollbildmodus nahtlos über mehrere Folgen hinweg weiter.
+- **Optimiert für Zen Browser:** Anders als Fenster-Fullscreen (`F11`) blendet echter DOM-Fullscreen in **Zen Browser** sowohl die vertikale Sidebar als auch die Topbar komplett aus — ganz ohne Compact-Mode-Workaround.
+- **Auto-Cursor-Hide:** Nach 2 Sekunden ohne Mausbewegung wird der Mauszeiger im Vollbild automatisch ausgeblendet.
+- **Automatischer Fallback:** Falls doch einmal ein Hard-Reload nötig ist (noch keine User-Geste vorhanden), weicht AniWorld AP automatisch auf Fenster-Fullscreen aus.
+
+## Tastenkürzel
+
+| Taste | Kontext | Funktion |
+| --- | --- | --- |
+| <Kbd>F</Kbd> | Im VOE-Player | DOM-Fullscreen auf `.player-wrap` umschalten |
+| <Kbd>Esc</Kbd> | Im Vollbild (Player oder Seite) | Vollbild beenden und Layout wiederherstellen |
+| <Kbd>Enter</Kbd> / <Kbd>Space</Kbd> | Fokussierter Nächste-Folge-Button | Direkt zur nächsten Folge springen |
+
+<Callout type="note" title="Tippen im AniSkip-Panel">
+	Tastatureingaben in den Such- und Zeitfeldern des AniSkip-Panels werden sauber von JWPlayer abgeschirmt — Leerzeichen oder Ziffern pausieren bzw. spulen das Video nicht.
+</Callout>
+
+## Sprachspeicher & Gesehen-Status
+
+- **Sprachspeicher:** Deine auf `aniworld.to` gewählte Audio-/Untertitelspur (`de` Deutsch, `ja+de` GerSub, `ja+en` EngSub) wird lokal gespeichert (`preferredLanguage`) und bei künftigen Episoden sowie In-Page-Wechseln automatisch angewendet.
+- **Als gesehen markieren:** Wenn du bei `aniworld.to` eingeloggt bist, meldet AniWorld AP gesehene Folgen nach 2 Minuten sowie beim Folgenende per `POST /api/episodes/watched` zurück.
+
+## Fehlerbehebung
+
+- **Overlay oder Nächste-Folge-Button fehlt?** Prüfe im Hoster-Menü unter dem Player, ob **VOE** ausgewählt ist — andere Hoster (z. B. Doodstream, Filemoon, Vidmoly) nutzen keinen VOE-JWPlayer. Kontrolliere außerdem unter <a href={docUrl("de", "settings")}>Einstellungen</a>, ob *Skip-Buttons anzeigen* und *Nächste-Folge-Button* aktiv sind.
+- **Falscher Anime oder keine Skip-Zeiten gefunden?** Öffne das **`i`**-Panel → klicke auf **Ändern**, wähle den passenden MAL-Eintrag der Staffel und klicke auf **Aktualisieren**.
+- **Autoplay startet stumm oder wird blockiert?** Ein Klick oder Tastendruck hebt die Stummschaltung auf. Blockiert Firefox Autoplay komplett, erlaube *Audio und Video* für `aniworld.to` über das Schloss-Icon in der Adressleiste.

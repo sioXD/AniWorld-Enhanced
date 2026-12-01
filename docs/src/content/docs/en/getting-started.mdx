@@ -1,0 +1,75 @@
+---
+title: Getting Started
+description: Install AniWorld AP [fork] in Firefox, Zen Browser or Firefox for Android and verify everything works on aniworld.to.
+eyebrow: 01 · Start
+order: 1
+lang: en
+slugKey: getting-started
+---
+
+import Callout from "../../../components/mdx/Callout.astro";
+import Card from "../../../components/mdx/Card.astro";
+import CardGrid from "../../../components/mdx/CardGrid.astro";
+import Steps from "../../../components/mdx/Steps.astro";
+import { SITE, docUrl } from "../../../data/site";
+
+## Requirements
+
+- **Firefox {SITE.minFirefoxVersion}+** (Desktop or Firefox for Android) or a Firefox-based browser such as **Zen Browser**.
+- **Firefox-only:** the extension uses the `browser.*` WebExtension API and is not compatible with Chrome/Chromium.
+- **VOE player on `aniworld.to`:** the overlay activates inside embedded VOE iframes and requires network access to `api.aniskip.com` (plus AniList / Kitsu for MAL ID matching).
+
+## Installation
+
+<CardGrid cols={2}>
+	<Card title="Mozilla Add-ons (AMO)" tag="Recommended" href={SITE.amoUrl}>
+		Install the signed build directly from addons.mozilla.org for desktop and Android. Updates are delivered automatically.
+	</Card>
+	<Card title="Release ZIP (Temporary)" tag="Testing" href={SITE.latestReleaseUrl}>
+		Download the latest release archive from GitHub and load it temporarily via <code>about:debugging</code>. Removed on browser restart.
+	</Card>
+</CardGrid>
+
+### Option 1: Install from Mozilla Add-ons
+
+<Steps>
+	<ol>
+		<li>
+			Open the official listing at <a href={SITE.amoUrl} target="_blank" rel="noreferrer">addons.mozilla.org/…/aniworld-autoplay-fork</a>. Make sure the slug is <code>aniworld-autoplay-fork</code> — upstream <code>aniworld-autoplay</code> is a different add-on.
+		</li>
+		<li>
+			Click <strong>Add to Firefox</strong> and confirm the requested permissions.
+		</li>
+		<li>
+			Pin the toolbar icon if you want quick access to the settings popup.
+		</li>
+	</ol>
+</Steps>
+
+### Option 2: Load a release ZIP temporarily
+
+<Steps>
+	<ol>
+		<li>
+			Download and extract the <code>.zip</code> from the <a href={SITE.latestReleaseUrl} target="_blank" rel="noreferrer">latest GitHub release</a>.
+		</li>
+		<li>
+			Open <code>about:debugging#/runtime/this-firefox</code> in Firefox or Zen Browser.
+		</li>
+		<li>
+			Click <strong>Load Temporary Add-on…</strong> and select the extracted <code>manifest.json</code>.
+		</li>
+	</ol>
+</Steps>
+
+<Callout type="tip" title="Works on Firefox for Android">
+	Install the same signed listing from AMO on your phone. The overlay scales with the VOE player, the popup is identical, and no mobile-specific configuration is needed.
+</Callout>
+
+## Verify your installation
+
+1. Open any anime episode on **aniworld.to** (for example Season 1, Episode 1) and make sure **VOE** is selected as the hoster.
+2. Start playback — you should see the **info toggle (`i`)** at the top right, the **Skip** and **Speed (`1.0x`)** controls at the bottom right, and the **Next Episode** icon next to JWPlayer's settings gear.
+3. Click the **toolbar icon** to open the settings popup and switch UI language (`English` / `Deutsch`) or theme (`AniWorld` / `Classic`).
+
+Continue to the <a href={docUrl("en", "usage")}>Usage Guide</a> to learn every control, shortcut, and workflow.

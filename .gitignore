@@ -41,3 +41,7 @@ npm-debug.log*
 
 # Dependencies (web-ext installed globally, but just in case)
 node_modules/
+
+# Astro docs build output
+docs/dist/
+docs/.astro/

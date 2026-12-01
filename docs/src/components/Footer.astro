@@ -1,0 +1,54 @@
+---
+import { SITE, docUrl, withBase, type Lang } from "../data/site";
+import { SIDEBAR_NAV, UI_STRINGS } from "../data/nav";
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = UI_STRINGS[lang];
+const allDocs = SIDEBAR_NAV[lang].flatMap((g) => g.items);
+---
+
+<footer class="site-footer">
+	<div class="wrap footer-grid">
+		<div>
+			<a class="brand" href={docUrl(lang)}>
+				<img src={withBase("/img/icon.png")} alt="AniWorld AP icon" width="24" height="24" />
+				<span>{SITE.name}</span>
+				<span class="chip chip-green">v{SITE.version}</span>
+			</a>
+			<p class="footer-disclaimer">
+				{t.footerFork}{" "}
+				<a href={SITE.upstreamUrl} target="_blank" rel="noreferrer">Ziegel8171/Aniworld-AP</a>. {t.footerDisclaimer}
+			</p>
+		</div>
+
+		<div class="footer-col">
+			<h4>{t.footerDocs}</h4>
+			<ul>
+				{
+					allDocs.map((item) => (
+						<li>
+							<a href={docUrl(lang, item.slugKey)}>{item.label}</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+
+		<div class="footer-col">
+			<h4>{t.footerProject}</h4>
+			<ul>
+				<li><a href={SITE.amoUrl} target="_blank" rel="noreferrer">{t.footerLinks.amo}</a></li>
+				<li><a href={SITE.repoUrl} target="_blank" rel="noreferrer">{t.footerLinks.repo}</a></li>
+				<li><a href={SITE.releasesUrl} target="_blank" rel="noreferrer">{t.footerLinks.releases}</a></li>
+				<li><a href={SITE.issuesUrl} target="_blank" rel="noreferrer">{t.footerLinks.issues}</a></li>
+				<li>
+					<a href={`${SITE.repoUrl}/blob/main/LICENSE`} target="_blank" rel="noreferrer">{t.footerLinks.license}</a>
+				</li>
+			</ul>
+		</div>
+	</div>
+</footer>

@@ -1,0 +1,76 @@
+---
+title: How It Works & Privacy
+description: Architecture of the extension scripts, external API calls, manifest permissions, and privacy guarantees.
+eyebrow: 04 · Reference
+order: 4
+lang: en
+slugKey: architecture
+---
+
+import Callout from "../../../components/mdx/Callout.astro";
+import Card from "../../../components/mdx/Card.astro";
+import CardGrid from "../../../components/mdx/CardGrid.astro";
+import Steps from "../../../components/mdx/Steps.astro";
+
+## End-to-end flow
+
+AniWorld AP splits responsibilities cleanly across three contexts: a page script on `aniworld.to`, a persistent background script that owns all external API calls and iframe injection, and the overlay script injected into the VOE player iframe.
+
+<Steps>
+	<ol>
+		<li>
+			<strong>Parse the episode on aniworld.to:</strong> <code>src/aniworld.js</code> extracts the anime title, season and episode number from the breadcrumbs, heading context, title and URL, applies your saved language preference, and watches for player iframes.
+		</li>
+		<li>
+			<strong>Inject into the VOE iframe:</strong> <code>src/background.js</code> listens to <code>webNavigation.onDOMContentLoaded</code> and <code>onCompleted</code> for subframes whose parent tab is <code>aniworld.to</code>, then injects <code>src/styles.css</code>, <code>src/defaults.js</code>, and <code>src/content.js</code>.
+		</li>
+		<li>
+			<strong>Resolve the MyAnimeList ID:</strong> The background script queries <strong>AniList GraphQL</strong> (falling back to <strong>Kitsu</strong> if needed), keeps entries with a valid MAL mapping, and caches the result per season in <code>browser.storage.local</code>.
+		</li>
+		<li>
+			<strong>Fetch AniSkip segments:</strong> Using the MAL ID, episode number, and video duration, <code>background.js</code> fetches OP, ED, Mixed OP/ED and Recap timestamps from <code>api.aniskip.com/v2</code>.
+		</li>
+		<li>
+			<strong>Coordinate across frames:</strong> The VOE iframe and <code>aniworld.to</code> communicate via <code>window.postMessage</code> for anime metadata, next-episode availability, prefetching, in-page navigation, autoplay handshakes, watched status, and DOM fullscreen.
+		</li>
+	</ol>
+</Steps>
+
+## File layout
+
+| Path | Role |
+| --- | --- |
+| `manifest.json` | Manifest V2 extension metadata, permissions, content script rules & minimum Firefox version |
+| `src/defaults.js` | Single source of truth for `DEFAULT_SETTINGS` shared by all scripts |
+| `src/background.js` | AniSkip / AniList / Kitsu API proxy, redirect resolution, subframe injection, window fullscreen fallback |
+| `src/aniworld.js` | Page parsing, persistent language memory, in-page episode switching, DOM fullscreen, watched sync |
+| `src/content.js` | VOE JWPlayer overlay, skip logic, progress-bar markers, speed widget, autoplay controller, AniSkip panel |
+| `src/styles.css` | Overlay styles and CSS custom properties for `.theme-aniworld` and `.theme-classic` |
+| `src/popup.html` / `src/popup.js` | Settings UI with EN/DE i18n, live push to active tab, color picker & two-click reset |
+
+## Manifest permissions
+
+Everything is declared up front in `manifest.json` so Firefox displays the complete permission list on install:
+
+| Permission | Why it is needed |
+| --- | --- |
+| `storage` | Persist user settings, per-season MAL cache, preferred speed and audio/subtitle language locally. |
+| `activeTab` | Push changed settings from the popup directly into the active tab without reloading. |
+| `webNavigation` | Detect when VOE player subframes commit and load so the overlay can be injected reliably (including after in-page episode switches). |
+| `<all_urls>` | Inject the player overlay into VOE iframes whose mirror domains rotate frequently, and resolve provider redirects. |
+| `https://api.aniskip.com/*` | Fetch community skip segments, vote on timestamps, and submit new segments. |
+
+## Privacy
+
+<CardGrid cols={2}>
+	<Card title="Local-only storage" tag="Private">
+		Settings, cached anime lookups, speed and language preferences live exclusively in <code>browser.storage.local</code>. Nothing is synced to a third-party backend.
+	</Card>
+	<Card title="No analytics or accounts" tag="Zero tracking">
+		There is no telemetry, no ad network, and no custom server. A random local UUID (<code>userId</code>) is generated only if you choose to submit skip times to AniSkip.
+	</Card>
+</CardGrid>
+
+<Callout type="info" title="External requests">
+	The extension only talks to <code>aniworld.to</code> (same-origin page fetches &amp; watched status when signed in), <code>api.aniskip.com</code> (skip timestamps), and <code>graphql.anilist.co</code> / <code>kitsu.io</code> (MAL ID resolution).
+</Callout>

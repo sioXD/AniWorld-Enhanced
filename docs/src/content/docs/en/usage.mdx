@@ -1,0 +1,120 @@
+---
+title: Usage Guide
+description: How to use every control in the VOE player overlay, skip or submit AniSkip segments, keep DOM fullscreen across episodes in Firefox & Zen Browser, and troubleshoot edge cases.
+eyebrow: 02 · Usage
+order: 2
+lang: en
+slugKey: usage
+---
+
+import Callout from "../../../components/mdx/Callout.astro";
+import Card from "../../../components/mdx/Card.astro";
+import CardGrid from "../../../components/mdx/CardGrid.astro";
+import Kbd from "../../../components/mdx/Kbd.astro";
+import OverlayShowcase from "../../../components/mdx/OverlayShowcase.astro";
+import Steps from "../../../components/mdx/Steps.astro";
+import { docUrl } from "../../../data/site";
+
+## The VOE player overlay
+
+Whenever you watch an episode on `aniworld.to` through the **VOE** hoster, AniWorld AP injects its controls directly into the player wrapper so they fade with JWPlayer's own controls and stay visible in fullscreen.
+
+<OverlayShowcase lang="en" />
+
+<Callout type="info" title="Auto-hiding with player controls">
+	All overlay widgets automatically fade out whenever JWPlayer's control bar hides due to inactivity — unless the AniSkip panel is currently open.
+</Callout>
+
+## Skipping intros, outros & recaps
+
+### Manual skip & 90-second fallback
+
+- When playback enters a known **Opening**, **Ending**, or **Recap** segment, the **Skip** button displays a coloured badge with the segment type. Click it to jump straight to the segment end (adjusted by your **Skip Offset**).
+- With **Always Show Skip Button** enabled (default), the button remains visible even outside known segments and jumps **90 seconds** ahead.
+- After a manual 90-second skip on an episode that has no community timestamps yet, a **30-second confirmation bar** appears on the button asking whether you want to save that 90 s range to AniSkip — click **✓** to contribute it or **✗** to dismiss.
+
+### Automatic skip
+
+Auto-skip is **off by default** so nothing jumps unexpectedly. Open the extension popup → **General → Auto Skip** to enable it individually for:
+
+- **Skip Opening** (`autoSkipOp`)
+- **Skip Ending** (`autoSkipEd`)
+- **Skip Recap** (`autoSkipRecap`)
+
+Use **Advanced → Skip Offset** (`−5 s` to `+5 s` in `0.5 s` steps, default `−5 s`) if you prefer landing a few seconds before the segment ends instead of right on the cut.
+
+## Using the AniSkip panel
+
+Click the **`i` button** in the top-right corner of the player to open the AniSkip panel:
+
+<CardGrid cols={2}>
+	<Card title="Inspect & fix anime matches">
+		See the detected anime title, season, episode and MyAnimeList ID. If the auto-match picked the wrong season or spin-off, click <strong>Change</strong> to search manually — your selection is cached per season.
+	</Card>
+	<Card title="Vote & submit timestamps">
+		Upvote or downvote existing community segments, or click <strong>Submit</strong> to capture the current playback time as Start/End and contribute new OP, ED or Recap segments to AniSkip.
+	</Card>
+</CardGrid>
+
+## Speed control
+
+The floating speed widget sits directly above the skip button:
+
+- Click **`−`** or **`+`** to adjust speed between **`0.25×`** and **`5.0×`** in `0.25×` steps.
+- Click the center readout (e.g. **`1.5x`**) to immediately reset playback to **`1.0×`**.
+- With **Persistent Speed** enabled (default), your speed automatically carries over to the next episode.
+
+## Next episode, autoplay & fullscreen
+
+### Seamless in-page episode switching
+
+When an episode finishes — or when you click the **Next Episode button** inside JWPlayer's control bar (next to the settings gear) — AniWorld AP switches episodes **without reloading the page**:
+
+<Steps>
+	<ol>
+		<li>
+			<strong>Prefetches ahead of time:</strong> About 2 minutes before an episode ends, the next episode HTML and its resolved VOE player URL are warmed up in the background.
+		</li>
+		<li>
+			<strong>Updates the AniWorld page in place:</strong> Breadcrumbs, title, episode description, language/hoster picker, season/episode lists, and browser URL update via <code>history.pushState</code> while leaving <code>.player-wrap</code> and <code>#player-iframe</code> mounted.
+		</li>
+		<li>
+			<strong>Cross-season support:</strong> At the last episode of a season (e.g. <code>S01E24</code>), AniWorld AP automatically continues to <code>S02E01</code> while skipping movie/special seasons (<code>staffel-0</code>) and unreleased <code>.upcoming</code> episodes.
+		</li>
+		<li>
+			<strong>Autoplay with sound (and safe fallback):</strong> Because the player frame navigates itself in place, Firefox keeps user activation so playback starts unmuted. If the browser blocks sound anyway, AniWorld AP starts muted and shows a pill hint — click anywhere or press any key to unmute.
+		</li>
+	</ol>
+</Steps>
+
+### Fullscreen in Firefox & Zen Browser
+
+Normal iframe fullscreen is dropped by Firefox the moment a player iframe loads the next episode. AniWorld AP intercepts the JWPlayer fullscreen button and the <Kbd>F</Kbd> key and enters **real DOM fullscreen on the outer `.player-wrap` container** instead:
+
+- **Survives episode switches:** Because the outer `aniworld.to` page and `.player-wrap` stay mounted during in-page switches, true DOM fullscreen stays active continuously across episodes.
+- **Zen Browser compatible:** Unlike window fullscreen (`F11`), real DOM fullscreen hides **both** Zen Browser's vertical sidebar and top toolbar completely — no Compact Mode workaround required.
+- **Auto-hiding cursor:** After 2 seconds without pointer movement in fullscreen, the mouse cursor hides automatically until you move it again.
+- **Automatic fallback:** If a full page reload is ever needed (no user gesture available yet), AniWorld AP falls back cleanly to browser-window fullscreen.
+
+## Keyboard shortcuts
+
+| Key | Where | Action |
+| --- | --- | --- |
+| <Kbd>F</Kbd> | Inside VOE player | Toggle DOM fullscreen on `.player-wrap` |
+| <Kbd>Esc</Kbd> | Fullscreen (player or page) | Exit fullscreen and restore layout |
+| <Kbd>Enter</Kbd> / <Kbd>Space</Kbd> | Focused Next Episode button | Jump immediately to the next episode |
+
+<Callout type="note" title="Typing in the AniSkip panel">
+	Keyboard events inside the AniSkip search and timestamp inputs are isolated from JWPlayer, so typing spaces or numbers will not pause or seek the video.
+</Callout>
+
+## Language memory & watched tracking
+
+- **Persistent language memory:** Whenever you choose an audio/subtitle track on `aniworld.to` (`de` German Dub, `ja+de` GerSub, or `ja+en` EngSub), AniWorld AP remembers it (`preferredLanguage`) and applies it automatically on future episodes and in-page switches.
+- **Watched status sync:** When you are signed in to `aniworld.to`, AniWorld AP mirrors AniWorld's 2-minute watched timer after in-page switches and marks episodes as watched when playback ends via `POST /api/episodes/watched`.
+
+## Troubleshooting
+
+- **Overlay or Next Episode button not visible?** Make sure **VOE** is selected in AniWorld's hoster dropdown — other hosters (e.g. Doodstream, Filemoon, Vidmoly) do not use VOE's JWPlayer. Also check <a href={docUrl("en", "settings")}>Settings</a> to confirm *Show Skip Buttons* and *Next Episode Button* are enabled.
+- **Wrong anime or missing skip segments?** Open the **`i`** panel → click **Change**, pick the matching MAL season entry, and hit **Refresh**.
+- **Autoplay started muted or blocked?** Click anywhere or press any key to unmute. If Firefox blocks autoplay completely, allow *Audio and Video* autoplay for `aniworld.to` in Firefox's site permissions (lock icon in the address bar).

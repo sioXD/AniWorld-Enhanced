@@ -1,0 +1,96 @@
+---
+import type { MarkdownHeading } from "astro";
+import BaseLayout from "./BaseLayout.astro";
+import Sidebar from "../components/Sidebar.astro";
+import TableOfContents from "../components/TableOfContents.astro";
+import { docUrl, type Lang } from "../data/site";
+import { getFlatNav, UI_STRINGS } from "../data/nav";
+
+interface Props {
+	title: string;
+	description: string;
+	eyebrow?: string;
+	lang: Lang;
+	slugKey: string;
+	headings: MarkdownHeading[];
+}
+
+const { title, description, eyebrow, lang, slugKey, headings } = Astro.props;
+const t = UI_STRINGS[lang];
+const flat = getFlatNav(lang);
+const idx = flat.findIndex((i) => i.slugKey === slugKey);
+const prev = idx > 0 ? flat[idx - 1] : null;
+const next = idx >= 0 && idx < flat.length - 1 ? flat[idx + 1] : null;
+---
+
+<BaseLayout title={title} description={description} lang={lang} currentSlug={slugKey} isDocs={true}>
+	<div class="wrap docs-shell">
+		<Sidebar lang={lang} currentSlug={slugKey} />
+
+		<main class="doc-article">
+			<header class="doc-header">
+				{eyebrow && <div class="doc-eyebrow">{eyebrow}</div>}
+				<h1>{title}</h1>
+				<p class="doc-lead">{description}</p>
+			</header>
+
+			<div class="prose" data-copy-label={t.copyCode} data-copied-label={t.copied}>
+				<slot />
+			</div>
+
+			<nav class="doc-pager" aria-label="Pagination">
+				{
+					prev ? (
+						<a class="pager-card prev" href={docUrl(lang, prev.slugKey)}>
+							<span class="pager-label">← {t.prevPage}</span>
+							<span class="pager-title">{prev.label}</span>
+						</a>
+					) : (
+						<div />
+					)
+				}
+				{
+					next && (
+						<a class="pager-card next" href={docUrl(lang, next.slugKey)}>
+							<span class="pager-label">{t.nextPage} →</span>
+							<span class="pager-title">{next.label}</span>
+						</a>
+					)
+				}
+			</nav>
+		</main>
+
+		<TableOfContents headings={headings} lang={lang} />
+	</div>
+</BaseLayout>
+
+<script>
+	const prose = document.querySelector<HTMLElement>(".prose");
+	const copyText = prose?.dataset.copyLabel || "Copy";
+	const copiedText = prose?.dataset.copiedLabel || "Copied";
+
+	document.querySelectorAll<HTMLPreElement>(".prose pre").forEach((pre) => {
+		if (pre.parentElement?.classList.contains("code-block-wrap")) return;
+		const wrap = document.createElement("div");
+		wrap.className = "code-block-wrap";
+		pre.parentNode?.insertBefore(wrap, pre);
+		wrap.appendChild(pre);
+
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "copy-code-btn";
+		btn.textContent = copyText;
+		btn.addEventListener("click", async () => {
+			try {
+				await navigator.clipboard.writeText(pre.innerText);
+				btn.textContent = copiedText;
+				btn.classList.add("copied");
+				setTimeout(() => {
+					btn.textContent = copyText;
+					btn.classList.remove("copied");
+				}, 1800);
+			} catch {}
+		});
+		wrap.appendChild(btn);
+	});
+</script>

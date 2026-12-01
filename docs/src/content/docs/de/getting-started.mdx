@@ -1,0 +1,75 @@
+---
+title: Installation & Start
+description: Installiere AniWorld AP [fork] in Firefox, Zen Browser oder Firefox für Android und starte direkt auf aniworld.to.
+eyebrow: 01 · Einstieg
+order: 1
+lang: de
+slugKey: getting-started
+---
+
+import Callout from "../../../components/mdx/Callout.astro";
+import Card from "../../../components/mdx/Card.astro";
+import CardGrid from "../../../components/mdx/CardGrid.astro";
+import Steps from "../../../components/mdx/Steps.astro";
+import { SITE, docUrl } from "../../../data/site";
+
+## Voraussetzungen
+
+- **Firefox {SITE.minFirefoxVersion}+** (Desktop oder Firefox für Android) oder ein Firefox-basierter Browser wie **Zen Browser**.
+- **Nur für Firefox:** Die Extension nutzt die `browser.*`-WebExtension-API und ist nicht mit Chrome/Chromium kompatibel.
+- **VOE-Player auf `aniworld.to`:** Das Overlay wird ausschließlich in eingebetteten VOE-Iframes aktiv und benötigt Zugriff auf `api.aniskip.com` (sowie AniList / Kitsu für den MAL-Abgleich).
+
+## Installation
+
+<CardGrid cols={2}>
+	<Card title="Mozilla Add-ons (AMO)" tag="Empfohlen" href={SITE.amoUrl}>
+		Signierter Build direkt von addons.mozilla.org für Desktop und Android — inklusive automatischer Updates.
+	</Card>
+	<Card title="Release-ZIP (Temporär)" tag="Testen" href={SITE.latestReleaseUrl}>
+		Aktuelles Archiv von GitHub herunterladen und über <code>about:debugging</code> temporär laden. Wird beim Neustart entfernt.
+	</Card>
+</CardGrid>
+
+### Option 1: Über Mozilla Add-ons installieren
+
+<Steps>
+	<ol>
+		<li>
+			Öffne das offizielle Listing unter <a href={SITE.amoUrl} target="_blank" rel="noreferrer">addons.mozilla.org/…/aniworld-autoplay-fork</a>. Achte auf den Slug <code>aniworld-autoplay-fork</code> — das originale <code>aniworld-autoplay</code> ist ein anderes Add-on.
+		</li>
+		<li>
+			Klicke auf <strong>Zu Firefox hinzufügen</strong> und bestätige die angeforderten Berechtigungen.
+		</li>
+		<li>
+			Optional: Pinne das Icon in der Toolbar an, um das Einstellungs-Popup jederzeit mit einem Klick zu öffnen.
+		</li>
+	</ol>
+</Steps>
+
+### Option 2: Release-ZIP temporär laden
+
+<Steps>
+	<ol>
+		<li>
+			Lade die <code>.zip</code>-Datei aus dem <a href={SITE.latestReleaseUrl} target="_blank" rel="noreferrer">neuesten GitHub-Release</a> herunter und entpacke sie.
+		</li>
+		<li>
+			Öffne <code>about:debugging#/runtime/this-firefox</code> in Firefox oder Zen Browser.
+		</li>
+		<li>
+			Klicke auf <strong>Temporäres Add-on laden…</strong> und wähle die entpackte <code>manifest.json</code>.
+		</li>
+	</ol>
+</Steps>
+
+<Callout type="tip" title="Funktioniert auch in Firefox für Android">
+	Installiere denselben signierten Build direkt über AMO auf deinem Smartphone. Das Overlay skaliert mit dem VOE-Player, das Einstellungs-Popup ist identisch und es ist keine mobile Sonderkonfiguration nötig.
+</Callout>
+
+## Installation überprüfen
+
+1. Öffne eine beliebige Anime-Folge auf **aniworld.to** (z. B. Staffel 1, Episode 1) und stelle sicher, dass **VOE** als Hoster gewählt ist.
+2. Starte die Wiedergabe — oben rechts erscheint das **Info-Icon (`i`)**, unten rechts der **Skip-Button** und der **Geschwindigkeitsregler (`1.0x`)**, und direkt links neben dem Zahnrad in der Player-Leiste der **Nächste-Folge-Button**.
+3. Klicke auf das **Toolbar-Icon**, um im Popup die Sprache (`Deutsch` / `Englisch`) oder das Theme (`AniWorld` / `Klassisch`) umzustellen.
+
+Weiter geht es im <a href={docUrl("de", "usage")}>Usage-Guide</a> mit allen Bedienelementen, Shortcuts und Tipps.
