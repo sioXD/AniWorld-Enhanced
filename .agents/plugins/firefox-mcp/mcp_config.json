@@ -5,6 +5,7 @@
 			"args": [
 				"/c",
 				"npx",
+				"--quiet",
 				"-y",
 				"@mozilla/firefox-mcp@latest",
 				"--tool-preset",
