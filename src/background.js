@@ -22,14 +22,39 @@ async function updateToolbarIcon(theme) {
 	}
 }
 
+// Bump this integer whenever a future release should reset every user's
+// settings back to DEFAULT_SETTINGS once. Leave it unchanged between normal
+// releases so user preferences are preserved.
+const SETTINGS_VERSION = 1;
+
+async function migrateSettings() {
+	try {
+		const { settingsVersion } = await browser.storage.local.get({ settingsVersion: 0 });
+		if (settingsVersion < SETTINGS_VERSION) {
+			await browser.storage.local.set({
+				...DEFAULT_SETTINGS,
+				settingsVersion: SETTINGS_VERSION,
+			});
+			console.log(
+				`VOE AniSkip: Reset settings to defaults (migration v${settingsVersion} -> v${SETTINGS_VERSION})`,
+			);
+		}
+	} catch (error) {
+		console.error("VOE AniSkip: Failed to migrate settings:", error);
+	}
+}
+
 // Initialize icon on startup
 async function initToolbarIcon() {
 	const settings = await browser.storage.local.get({ uiTheme: DEFAULT_SETTINGS.uiTheme });
 	await updateToolbarIcon(settings.uiTheme);
 }
 
-// Run on startup
-initToolbarIcon();
+// Run migration before initializing the toolbar icon or serving settings
+const settingsReady = (async () => {
+	await migrateSettings();
+	await initToolbarIcon();
+})();
 
 // Generate a unique user ID for this installation
 async function getUserId() {
@@ -365,10 +390,11 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 				return await voteSkipTime(message.skipId, message.voteType);
 
 			case "getSettings":
-				const settings = await browser.storage.local.get(DEFAULT_SETTINGS);
-				return settings;
+				await settingsReady;
+				return await browser.storage.local.get(DEFAULT_SETTINGS);
 
 			case "saveSettings":
+				await settingsReady;
 				await browser.storage.local.set(message.settings);
 				// Update toolbar icon if theme changed
 				if (message.settings.uiTheme) {
