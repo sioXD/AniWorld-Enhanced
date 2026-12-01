@@ -28,69 +28,103 @@
 		}
 	}
 
-	function syncLanguageUI(preferredLang, switchProvider = false) {
-		const langImgs = [...document.querySelectorAll(".changeLanguageBox img[data-lang-key]")];
-		if (langImgs.length > 0) {
-			const availableKeys = langImgs.map((img) => img.dataset.langKey).filter(Boolean);
-			let activeLang =
-				preferredLang && availableKeys.includes(preferredLang)
-					? preferredLang
-					: langImgs.find((img) => img.classList.contains("selectedLanguage"))?.dataset.langKey ||
-						availableKeys[0];
+	// Legacy numeric data-lang-key -> new data-track-key mapping so existing
+	// users keep their stored language preference across the site redesign.
+	const LEGACY_LANG_ID_TO_TRACK = {
+		1: "de",
+		2: "ja+en",
+		3: "ja+de",
+	};
 
-			if (activeLang) {
-				const wasAlreadyActive = langImgs.some(
-					(img) => img.classList.contains("selectedLanguage") && img.dataset.langKey === activeLang,
-				);
+	function resolveTrackKey(preferredLang, root = document) {
+		if (!preferredLang) return null;
+		const key = String(preferredLang).trim();
+		if (!key) return null;
 
-				langImgs.forEach((img) => {
-					img.classList.toggle("selectedLanguage", img.dataset.langKey === activeLang);
-				});
+		const langBtns = [...root.querySelectorAll("#episode-links .hb-lang-item[data-track-key]")];
+		const availableTracks = langBtns.map((btn) => btn.dataset.trackKey).filter(Boolean);
+		if (availableTracks.includes(key)) return key;
 
-				document.querySelectorAll(".hosterSiteVideo ul li[data-lang-key]").forEach((li) => {
-					li.style.display = li.dataset.langKey === activeLang ? "block" : "none";
-				});
-
-				if (switchProvider && (!wasAlreadyActive || preferredLang === activeLang)) {
-					const providerLis = [
-						...document.querySelectorAll(`.hosterSiteVideo ul li[data-lang-key="${activeLang}"]`),
-					];
-					let targetBtn = null;
-					for (const li of providerLis) {
-						for (const btn of li.querySelectorAll("div.generateInlinePlayer")) {
-							const name = btn.querySelector("h4")?.textContent?.trim() || "";
-							const href = btn.querySelector("a[href]")?.getAttribute("href") || "";
-							if (/voe/i.test(name) || /voe/i.test(href)) {
-								targetBtn = btn;
-								break;
-							}
-						}
-						if (targetBtn) break;
-					}
-					if (!targetBtn && providerLis[0]) {
-						targetBtn = providerLis[0].querySelector("div.generateInlinePlayer");
-					}
-					targetBtn?.click();
-				}
-				return;
-			}
+		const byLangId = [...root.querySelectorAll("#episode-links .link-box[data-language-id]")].find(
+			(btn) => btn.dataset.languageId === key,
+		);
+		if (byLangId?.dataset.trackKey && availableTracks.includes(byLangId.dataset.trackKey)) {
+			return byLangId.dataset.trackKey;
 		}
 
-		// Legacy fallback for .changemark elements
-		if (!preferredLang) return;
-		const langButtons = document.querySelectorAll(".changemark.changemark-active, .changemark");
-		for (const btn of langButtons) {
-			const langKey = btn.closest("[data-lang-key]")?.dataset.langKey;
-			if (langKey === preferredLang) {
-				const currentActive = document.querySelector(".changemark.changemark-active");
-				const currentLangKey = currentActive?.closest("[data-lang-key]")?.dataset.langKey;
+		const mapped = LEGACY_LANG_ID_TO_TRACK[key];
+		if (mapped && availableTracks.includes(mapped)) return mapped;
 
-				if (currentLangKey !== preferredLang && switchProvider) {
-					console.log("VOE AniSkip: Applying preferred language:", preferredLang);
-					btn.click();
-				}
-				break;
-			}
+		return null;
+	}
+
+	function findProviderButton(root, trackKey, requireVoe = false) {
+		const allBoxes = [...root.querySelectorAll("#episode-links .link-box[data-play-url]")];
+		const boxes = trackKey ? allBoxes.filter((btn) => btn.dataset.trackKey === trackKey) : allBoxes;
+		const voeBtn = boxes.find((btn) => /voe/i.test(btn.dataset.providerName || btn.textContent || ""));
+		if (voeBtn) return voeBtn;
+		return requireVoe ? null : boxes[0] || null;
+	}
+
+	function updateHostPickerDisplay(activeBox) {
+		if (!activeBox) return;
+		const activeTrack = activeBox.dataset.trackKey;
+
+		document.querySelectorAll("#episode-links .hb-lang-item[data-track-key]").forEach((btn) => {
+			const isActive = btn.dataset.trackKey === activeTrack;
+			btn.classList.toggle("active", isActive);
+			btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+		});
+
+		document.querySelectorAll("#episode-links .hb-host-li[data-track-key]").forEach((li) => {
+			li.hidden = li.dataset.trackKey !== activeTrack;
+		});
+
+		document.querySelectorAll("#episode-links .link-box").forEach((btn) => {
+			btn.classList.toggle("active", btn === activeBox);
+		});
+
+		const hostValue = document.getElementById("hb-host-value");
+		if (hostValue && activeBox.dataset.providerName) {
+			hostValue.textContent = activeBox.dataset.providerName;
+		}
+
+		const metaSuffix = document.getElementById("player-meta-suffix");
+		if (metaSuffix) {
+			const label = [activeBox.dataset.languageLabel, activeBox.dataset.providerName].filter(Boolean).join(" ");
+			if (label) metaSuffix.textContent = label;
+		}
+	}
+
+	function syncLanguageUI(preferredLang, switchProvider = false) {
+		const langBtns = [...document.querySelectorAll("#episode-links .hb-lang-item[data-track-key]")];
+		if (langBtns.length === 0) return;
+
+		const currentActiveBtn = langBtns.find((btn) => btn.classList.contains("active"));
+		const currentTrack = currentActiveBtn?.dataset.trackKey || langBtns[0]?.dataset.trackKey;
+		const resolvedPreferred = resolveTrackKey(preferredLang, document);
+		const activeTrack = resolvedPreferred || currentTrack;
+		if (!activeTrack) return;
+
+		const targetBox = findProviderButton(document, activeTrack, false);
+		if (!targetBox) return;
+
+		const currentActiveBox = document.querySelector("#episode-links .link-box.active");
+		const currentHostValue = document.getElementById("hb-host-value")?.textContent?.trim().toLowerCase() || "";
+		const targetProviderName = (targetBox.dataset.providerName || "").trim().toLowerCase();
+		const alreadySelected =
+			currentTrack === activeTrack &&
+			(currentActiveBox === targetBox ||
+				(!currentActiveBox && currentHostValue && currentHostValue === targetProviderName));
+
+		if (!switchProvider) {
+			updateHostPickerDisplay(targetBox);
+			return;
+		}
+
+		if (!alreadySelected) {
+			console.log("VOE AniSkip: Applying preferred language:", activeTrack, targetBox.dataset.providerName || "");
+			targetBox.click();
 		}
 	}
 
@@ -103,69 +137,60 @@
 		syncLanguageUI(preferredLang, switchProvider);
 	}
 
-	// Re-bind AniWorld's inline player and language switching handlers after an
-	// in-page outerHTML replacement stripped the original jQuery listeners.
+	// Re-bind AniWorld's language and hoster picker handlers after an in-page
+	// DOM replacement stripped the original inline script's click listeners.
 	function repairEpisodeDomHandlers() {
-		document.querySelectorAll("div.hosterSiteVideo div.generateInlinePlayer").forEach((btn) => {
+		document.querySelectorAll("#episode-links .link-box[data-play-url]").forEach((btn) => {
 			if (btn.dataset.aniskipBound) return;
 			btn.dataset.aniskipBound = "1";
 			btn.addEventListener("click", (ev) => {
 				ev.preventDefault();
-				const parent = btn.closest("[data-link-target]") || btn.parentElement;
-				const linkTarget =
-					parent?.getAttribute("data-link-target") || btn.querySelector("a[href]")?.getAttribute("href");
-				if (!linkTarget) return;
+				const playUrl = btn.dataset.playUrl;
+				if (!playUrl) return;
 
-				const hosterTarget = parent?.getAttribute("data-external-embed") === "true";
-				const fakePlayer = document.querySelector(".fakePlayer");
-				const inSiteWebStream = document.querySelector(".inSiteWebStream");
-				const iframe = inSiteWebStream?.querySelector("iframe") || findPlayerIframe();
+				if (btn.dataset.trackKey) {
+					saveSelectedLanguage(btn.dataset.trackKey);
+				}
+				updateHostPickerDisplay(btn);
 
-				if (hosterTarget) {
-					if (fakePlayer) fakePlayer.style.display = "block";
-					if (inSiteWebStream) inSiteWebStream.style.display = "inline-block";
-					if (iframe) iframe.style.display = "none";
-				} else {
-					if (fakePlayer) fakePlayer.style.display = "none";
-					if (inSiteWebStream) inSiteWebStream.style.display = "inline-block";
-					if (iframe) {
-						ensureIframePermissions(iframe);
-						iframe.src = linkTarget;
-						iframe.style.display = "inline-block";
-					}
+				const retryOverlay = document.getElementById("player-gate-retry-overlay");
+				if (retryOverlay) retryOverlay.classList.add("d-none");
+
+				const iframe = findPlayerIframe();
+				if (iframe) {
+					ensureIframePermissions(iframe);
+					iframe.src = playUrl;
+					iframe.style.display = "inline-block";
 				}
 				scheduleWatchedTimer();
 			});
 		});
 
-		document.querySelectorAll(".changeLanguageBox img[data-lang-key]").forEach((img) => {
-			if (img.dataset.aniskipBound) return;
-			img.dataset.aniskipBound = "1";
-			img.addEventListener("click", async () => {
-				const langKey = img.dataset.langKey;
-				if (!langKey) return;
-				await saveSelectedLanguage(langKey);
-				syncLanguageUI(langKey, true);
+		document.querySelectorAll("#episode-links .hb-lang-item[data-track-key]").forEach((btn) => {
+			if (btn.dataset.aniskipBound) return;
+			btn.dataset.aniskipBound = "1";
+			btn.addEventListener("click", async (ev) => {
+				ev.preventDefault();
+				const trackKey = btn.dataset.trackKey;
+				if (!trackKey) return;
+				await saveSelectedLanguage(trackKey);
+				const targetBox = findProviderButton(document, trackKey, false);
+				targetBox?.click();
 			});
 		});
 	}
 
 	// Monitor language changes
 	function setupLanguageObserver() {
-		// Observe clicks on language buttons
 		document.addEventListener("click", async (e) => {
-			const langContainer = e.target.closest(".changeLanguageBox [data-lang-key], .changemark");
-			const keyedEl = langContainer?.closest("[data-lang-key]") || e.target.closest("[data-lang-key]");
-			if (keyedEl && keyedEl.closest(".changeLanguageBox")) {
-				const langKey = keyedEl.dataset.langKey;
-				if (langKey) {
-					await saveSelectedLanguage(langKey);
-				}
+			const target = e.target.closest("#episode-links .hb-lang-item[data-track-key], #episode-links .link-box[data-track-key]");
+			if (target?.dataset.trackKey) {
+				await saveSelectedLanguage(target.dataset.trackKey);
 			}
 		});
 
-		// Apply preferred language on page load
-		setTimeout(() => applyPreferredLanguage(true), 1000);
+		// Apply preferred language on page load after AniWorld's inline picker script binds
+		setTimeout(() => applyPreferredLanguage(true), 600);
 	}
 
 	// Remove any AniSkip UI elements from the main AniWorld page
@@ -187,23 +212,54 @@
 	// Also try immediately
 	removeAniSkipUI();
 
+	function isUpcomingEpisodeUrl(url) {
+		try {
+			const targetPath = new URL(url, window.location.origin).pathname.replace(/\/+$/, "");
+			const navLink = [...document.querySelectorAll('nav#episode-nav a[href*="/episode-"]')].find((a) => {
+				try {
+					return new URL(a.href, window.location.origin).pathname.replace(/\/+$/, "") === targetPath;
+				} catch {
+					return false;
+				}
+			});
+			return !!navLink?.classList.contains("upcoming");
+		} catch {
+			return false;
+		}
+	}
+
 	// Get next episode URL from AniWorld page
 	function getNextEpisodeUrl() {
-		// Find the currently active episode link
-		const activeEpisode = document.querySelector("a.active[data-episode-id]");
+		// Primary: prev/next episode bar directly above the player (already links across seasons)
+		const navCurrent = document.querySelector(".episode-nav-current");
+		const nextBarLink = navCurrent?.nextElementSibling;
+		if (nextBarLink && nextBarLink.tagName === "A" && nextBarLink.getAttribute("href")) {
+			const href = nextBarLink.href;
+			const currentIsNormalSeason = /\/staffel-[1-9]\d*(?:\/|$)/i.test(window.location.pathname);
+			const nextIsMovies = /\/staffel-0(?:\/|$)|\/filme(?:\/|$)/i.test(href);
+			if (!(currentIsNormalSeason && nextIsMovies) && !isUpcomingEpisodeUrl(href)) {
+				console.log("VOE AniSkip: Found next episode link from bar:", href);
+				return { url: href, isNextSeason: false };
+			}
+		}
+
+		// Fallback: active episode pill in nav#episode-nav
+		const activeEpisode = document.querySelector(
+			'nav#episode-nav a.is-current[href*="/episode-"], nav#episode-nav a[aria-current="page"][href*="/episode-"]',
+		);
 
 		if (activeEpisode) {
-			// Get the next sibling li's link
-			const currentLi = activeEpisode.closest("li");
-			if (currentLi) {
-				const nextLi = currentLi.nextElementSibling;
-				if (nextLi) {
-					const nextLink = nextLi.querySelector("a[data-episode-id]");
-					if (nextLink) {
-						console.log("VOE AniSkip: Found next episode link:", nextLink.href);
-						return { url: nextLink.href, isNextSeason: false };
+			let nextLi = activeEpisode.closest("li")?.nextElementSibling;
+			while (nextLi) {
+				const nextLink = nextLi.querySelector('a[href*="/episode-"]');
+				if (nextLink) {
+					if (nextLink.classList.contains("upcoming")) {
+						return null;
 					}
+					console.log("VOE AniSkip: Found next episode link:", nextLink.href);
+					return { url: nextLink.href, isNextSeason: false };
 				}
+				nextLi = nextLi.nextElementSibling;
 			}
 		}
 
@@ -219,44 +275,34 @@
 
 	// Get the first episode URL of the next season
 	function getNextSeasonFirstEpisodeUrl() {
-		// Find seasons navigation - look for the list containing season links
-		const seasonsContainer = document.querySelector(".hosterSiteDirectNav ul");
-		if (!seasonsContainer) return null;
-
-		// Find the active season
-		const activeSeason = seasonsContainer.querySelector('a.active[href*="staffel"]');
+		const activeSeason = document.querySelector(
+			'nav#season-nav a.is-current[data-season-pill], nav#season-nav a[aria-current="page"][data-season-pill]',
+		);
 		if (!activeSeason) return null;
 
-		const currentSeasonLi = activeSeason.closest("li");
-		if (!currentSeasonLi) return null;
+		let nextSeasonLi = activeSeason.closest("li")?.nextElementSibling;
+		while (nextSeasonLi) {
+			const nextSeasonLink = nextSeasonLi.querySelector('a[data-season-pill], a[href*="/staffel-"]');
+			if (nextSeasonLink) {
+				// Don't skip from a regular season to movies (staffel-0 / filme)
+				if (
+					nextSeasonLink.dataset.seasonPill === "0" ||
+					/\/staffel-0(?:\/|$)|\/filme(?:\/|$)/i.test(nextSeasonLink.href)
+				) {
+					nextSeasonLi = nextSeasonLi.nextElementSibling;
+					continue;
+				}
+				return nextSeasonLink.href;
+			}
+			nextSeasonLi = nextSeasonLi.nextElementSibling;
+		}
 
-		const nextSeasonLi = currentSeasonLi.nextElementSibling;
-		if (!nextSeasonLi) return null;
-
-		const nextSeasonLink = nextSeasonLi.querySelector('a[href*="staffel"]');
-		if (!nextSeasonLink) return null;
-
-		// Don't skip from season to "filme" (movies)
-		if (nextSeasonLink.href.includes("/filme")) return null;
-
-		// Return the season URL - we'll need to fetch it to get episode 1
-		return nextSeasonLink.href;
+		return null;
 	}
 
 	// Check if there is a next episode available
 	function hasNextEpisode() {
-		const activeEpisode = document.querySelector("a.active[data-episode-id]");
-		if (activeEpisode) {
-			const currentLi = activeEpisode.closest("li");
-			if (currentLi) {
-				const nextLi = currentLi.nextElementSibling;
-				if (nextLi && nextLi.querySelector("a[data-episode-id]")) {
-					return true;
-				}
-			}
-		}
-		// Also check for next season
-		return !!getNextSeasonFirstEpisodeUrl();
+		return !!getNextEpisodeUrl();
 	}
 
 	function notifyNextEpisodeAvailability(iframe) {
@@ -283,11 +329,11 @@
 		if (nextInfo.isNextSeason) {
 			try {
 				console.log("VOE AniSkip: Fetching next season page:", nextUrl);
-				const seasonResponse = await fetch(nextUrl, { credentials: "same-origin" });
+				const seasonResponse = await pageFetch(nextUrl, { credentials: "same-origin" });
 				const seasonHtml = await seasonResponse.text();
 				const seasonDom = new DOMParser().parseFromString(seasonHtml, "text/html");
 
-				const firstEpisodeLink = seasonDom.querySelector("a[data-episode-id]");
+				const firstEpisodeLink = seasonDom.querySelector('nav#episode-nav a[href*="/episode-"]:not(.upcoming)');
 				if (firstEpisodeLink) {
 					nextUrl = firstEpisodeLink.getAttribute("href");
 					if (!nextUrl.startsWith("http")) {
@@ -370,17 +416,23 @@
 		}
 	}
 
-	// Page regions the extension reads from. They must reflect the new episode
-	// after an in-page switch. The player container (div.hosterSiteVideo) is left
-	// alone so the live iframe reference stays valid.
+	// Page regions that must reflect the new episode after an in-page switch.
+	// The player wrapper (.player-wrap / #player-iframe) is left alone so the
+	// live iframe reference and fullscreen layout survive the switch.
 	const EPISODE_DOM_SELECTORS = [
-		".breadCrumbMenu",
-		"div#stream.hosterSiteDirectNav",
-		".changeLanguageBox",
-		"div.hostSeriesTitle",
-		"div.hosterSiteTitle",
-		"div.hosterSiteVideo > ul",
+		'nav[aria-label="breadcrumb"]',
+		"h1.episode-title",
+		"#episode-links",
+		"#player-meta",
 	];
+
+	// Selectors that appear multiple times (desktop sidebar + mobile modal).
+	const EPISODE_MULTI_DOM_SELECTORS = ["nav#season-nav", "nav#episode-nav"];
+
+	function replaceNodeSafely(current, next) {
+		if (!current || !next) return;
+		current.replaceWith(document.importNode(next, true));
+	}
 
 	let observersInitialized = false;
 	let lastUrl = window.location.href;
@@ -405,28 +457,59 @@
 		const nextDom = new DOMParser().parseFromString(html, "text/html");
 
 		for (const selector of EPISODE_DOM_SELECTORS) {
-			const current = document.querySelector(selector);
-			const next = nextDom.querySelector(selector);
-			if (current && next) current.outerHTML = next.outerHTML;
+			replaceNodeSafely(document.querySelector(selector), nextDom.querySelector(selector));
 		}
 
-		// Ensure the new episode link is marked active and never hidden behind .seen
-		// (.hosterSiteDirectNav ul li .seen overrides .active in AniWorld's CSS).
-		let activeLink = document.querySelector("#stream a.active[data-episode-id]");
-		if (!activeLink) {
-			try {
-				const targetPath = new URL(targetUrl, window.location.origin).pathname.replace(/\/+$/, "");
-				activeLink = [...document.querySelectorAll("#stream a[data-episode-id]")].find((a) => {
-					try {
-						return new URL(a.href, window.location.origin).pathname.replace(/\/+$/, "") === targetPath;
-					} catch {
-						return false;
-					}
-				});
-				if (activeLink) activeLink.classList.add("active");
-			} catch (e) {}
+		// Update the prev/next bar directly above the player
+		const currentNavBar = document.querySelector(".episode-nav-current")?.parentElement;
+		const nextNavBar = nextDom.querySelector(".episode-nav-current")?.parentElement;
+		replaceNodeSafely(currentNavBar, nextNavBar);
+
+		// Update the episode subtitle & collapsible description above the player
+		const currentDesc = document.querySelector('article div[id^="desc-"]');
+		const nextDesc = nextDom.querySelector('article div[id^="desc-"]');
+		if (currentDesc && nextDesc) {
+			replaceNodeSafely(currentDesc.previousElementSibling, nextDesc.previousElementSibling);
+			replaceNodeSafely(currentDesc, nextDesc);
 		}
-		if (activeLink) activeLink.classList.remove("seen");
+
+		// Update both desktop sidebar and mobile modal season/episode pill lists
+		for (const selector of EPISODE_MULTI_DOM_SELECTORS) {
+			const currentList = document.querySelectorAll(selector);
+			const nextList = nextDom.querySelectorAll(selector);
+			const count = Math.min(currentList.length, nextList.length);
+			for (let i = 0; i < count; i++) {
+				replaceNodeSafely(currentList[i], nextList[i]);
+			}
+		}
+
+		// Keep CSRF token fresh for /api/episodes/watched
+		const currentCsrf = document.querySelector('meta[name="csrf-token"]');
+		const nextCsrf = nextDom.querySelector('meta[name="csrf-token"]');
+		if (currentCsrf && nextCsrf?.getAttribute("content")) {
+			currentCsrf.setAttribute("content", nextCsrf.getAttribute("content"));
+		}
+
+		// Ensure the new episode pill is marked current in all episode navs
+		try {
+			const targetPath = new URL(targetUrl, window.location.origin).pathname.replace(/\/+$/, "");
+			document.querySelectorAll("nav#episode-nav").forEach((nav) => {
+				let currentLink = nav.querySelector('a.is-current[href*="/episode-"]');
+				if (!currentLink) {
+					currentLink = [...nav.querySelectorAll('a[href*="/episode-"]')].find((a) => {
+						try {
+							return new URL(a.href, window.location.origin).pathname.replace(/\/+$/, "") === targetPath;
+						} catch {
+							return false;
+						}
+					});
+					if (currentLink) {
+						currentLink.classList.add("is-current");
+						currentLink.setAttribute("aria-current", "page");
+					}
+				}
+			});
+		} catch (e) {}
 
 		document.title = nextDom.title;
 		history.pushState({}, "", targetUrl);
@@ -444,34 +527,24 @@
 
 	// Find the VOE player link inside a parsed episode document.
 	function resolvePlayerUrl(nextDom, preferredLanguage) {
-		const providers = [...nextDom.querySelectorAll("div.hosterSiteVideo > ul li[data-lang-key]")];
-		const languageFiltered = preferredLanguage
-			? providers.filter((li) => li.dataset.langKey === preferredLanguage)
-			: [];
-		const candidates = languageFiltered.length ? languageFiltered : providers;
+		const resolvedTrack = resolveTrackKey(preferredLanguage, nextDom);
+		const targetBtn =
+			(resolvedTrack ? findProviderButton(nextDom, resolvedTrack, true) : null) ||
+			findProviderButton(nextDom, null, true);
 
-		for (const li of candidates) {
-			const liTarget = li.getAttribute("data-link-target");
-			for (const btn of li.querySelectorAll("div.generateInlinePlayer")) {
-				const link = btn.querySelector("a[href]");
-				const rawHref = link?.getAttribute("href") || liTarget || "";
-				const name = link?.querySelector("h4")?.textContent?.trim() || "";
-				if ((/voe/i.test(name) || /voe/i.test(rawHref)) && rawHref) {
-					try {
-						return new URL(rawHref, window.location.origin).href;
-					} catch {
-						return rawHref;
-					}
-				}
-			}
+		const rawUrl = targetBtn?.dataset.playUrl || "";
+		if (!rawUrl) return null;
+
+		try {
+			return new URL(rawUrl, window.location.origin).href;
+		} catch {
+			return rawUrl;
 		}
-
-		return null;
 	}
 
-	// Aniworld player links are /redirect/... URLs. Resolve them to the real VOE
-	// URL via the background script so the frame can navigate same-origin (which
-	// is what keeps the user activation and allows unmuted playback).
+	// Aniworld player links are /r?t=... (or legacy /redirect/...) URLs. Resolve
+	// them to the real VOE URL via the background script so the frame can navigate
+	// same-origin (which keeps user activation and allows unmuted playback).
 	async function resolveRedirectUrl(url) {
 		if (!url) return url;
 		if (!/\/redirect\/|\/r\?/.test(url)) return url;
@@ -487,9 +560,9 @@
 
 	function findPlayerIframe() {
 		const iframe =
-			document.querySelector('iframe[src*="voe"]') ||
-			document.querySelector(".inSiteWebStream iframe") ||
 			document.querySelector("#player-iframe") ||
+			document.querySelector(".player-wrap iframe") ||
+			document.querySelector('iframe[src*="voe"]') ||
 			document.querySelector("iframe");
 		if (iframe) ensureIframePermissions(iframe);
 		return iframe;
@@ -536,12 +609,7 @@
 	// Collect every plausible player iframe for autoplay delivery.
 	function findPlayerIframes() {
 		const candidates = new Set();
-		const selectors = [
-			'iframe[src*="voe"]',
-			".inSiteWebStream iframe",
-			"#player-iframe",
-			".hosterSiteDirectNav iframe",
-		];
+		const selectors = ["#player-iframe", ".player-wrap iframe", 'iframe[src*="voe"]'];
 		selectors.forEach((selector) => {
 			document.querySelectorAll(selector).forEach((iframe) => {
 				ensureIframePermissions(iframe);
@@ -848,56 +916,71 @@
 	let watchedTimerId = null;
 	const reportedSeenEpisodeIds = new Set();
 
-	function getCurrentEpisodeId() {
-		return (
-			document.querySelector(".hosterSiteTitle")?.getAttribute("data-episode-id") ||
-			document.querySelector("a.active[data-episode-id]")?.getAttribute("data-episode-id") ||
-			null
-		);
+	function getEpisodeMeta() {
+		const meta = document.getElementById("player-meta");
+		if (!meta) return null;
+		const episodeId = Number(meta.dataset.episodeId || 0);
+		if (!episodeId) return null;
+		return {
+			seriesId: Number(meta.dataset.seriesId || 0),
+			seasonNo: Number(meta.dataset.seasonNo || 0),
+			episodeNo: Number(meta.dataset.episodeNo || 0),
+			episodeId,
+		};
 	}
 
-	async function reportEpisodeSeen(episodeId) {
-		if (!episodeId || reportedSeenEpisodeIds.has(episodeId)) return;
-		reportedSeenEpisodeIds.add(episodeId);
+	async function reportEpisodeSeen(meta) {
+		if (!meta?.episodeId || reportedSeenEpisodeIds.has(meta.episodeId)) return;
+		const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
+		if (!csrf) return;
+
+		reportedSeenEpisodeIds.add(meta.episodeId);
 
 		try {
-			const res = await pageFetch("/ajax/lastseen", {
+			const res = await pageFetch("/api/episodes/watched", {
 				method: "POST",
-				body: `episode=${encodeURIComponent(episodeId)}`,
+				body: JSON.stringify({
+					series_id: meta.seriesId,
+					season_no: meta.seasonNo,
+					episode_no: meta.episodeNo,
+					episode_id: meta.episodeId,
+					seen: true,
+				}),
 				headers: {
-					"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+					"Content-Type": "application/json",
+					"X-CSRF-TOKEN": csrf,
 					"X-Requested-With": "XMLHttpRequest",
 				},
 				credentials: "same-origin",
 			});
-			console.log("VOE AniSkip: /ajax/lastseen", episodeId, "status:", res.status);
+			console.log("VOE AniSkip: /api/episodes/watched", meta.episodeId, "status:", res.status);
 		} catch (error) {
-			reportedSeenEpisodeIds.delete(episodeId);
-			console.warn("VOE AniSkip: /ajax/lastseen failed", episodeId, error);
+			reportedSeenEpisodeIds.delete(meta.episodeId);
+			console.warn("VOE AniSkip: /api/episodes/watched failed", meta.episodeId, error);
 		}
 	}
 
 	function scheduleWatchedTimer() {
 		clearTimeout(watchedTimerId);
 		watchedTimerId = null;
-		const episodeId = getCurrentEpisodeId();
-		if (!episodeId || reportedSeenEpisodeIds.has(episodeId)) return;
+		const meta = getEpisodeMeta();
+		if (!meta || reportedSeenEpisodeIds.has(meta.episodeId)) return;
 
 		watchedTimerId = setTimeout(() => {
 			watchedTimerId = null;
-			if (getCurrentEpisodeId() === episodeId) {
-				reportEpisodeSeen(episodeId);
+			if (getEpisodeMeta()?.episodeId === meta.episodeId) {
+				reportEpisodeSeen(meta);
 			}
 		}, WATCHED_DELAY_MS);
 	}
 
-	// Notify AniWorld backend that the current episode was watched (no fake local .seen class)
+	// Notify AniWorld backend that the current episode was watched (only active when logged in)
 	function markCurrentEpisodeAsSeen() {
 		clearTimeout(watchedTimerId);
 		watchedTimerId = null;
-		const episodeId = getCurrentEpisodeId();
-		if (episodeId) {
-			return reportEpisodeSeen(episodeId);
+		const meta = getEpisodeMeta();
+		if (meta) {
+			return reportEpisodeSeen(meta);
 		}
 		return Promise.resolve();
 	}
@@ -1039,7 +1122,7 @@
 
 	// Stretch the player to fill the screen while the top document is fullscreen.
 	function adaptPlayerLayout() {
-		const container = document.querySelector(".inSiteWebStream") || findPlayerIframe()?.parentElement;
+		const container = document.querySelector(".player-wrap") || findPlayerIframe()?.parentElement;
 		const iframe = findPlayerIframe();
 
 		if (playerFullscreen) {
@@ -1085,76 +1168,93 @@
 
 	// Parse anime info from AniWorld page
 	function parseAniWorldInfo() {
-		// Try to get info from breadcrumb
-		// Format: Home > Animes > Anime Name > Staffel X > Episode Y
-		const breadcrumbs = document.querySelectorAll(".breadCrumbMenu li");
-
 		let animeName = null;
-		let season = 1;
+		let season = null;
 		let episode = null;
 
+		// 1. Breadcrumbs: Startseite > Animes > <Anime Name> > Staffel X (or Filme) > Episode Y
+		const showCrumb = document.querySelector('nav[aria-label="breadcrumb"] li.show-name a, ol.breadcrumb li.show-name a');
+		if (showCrumb) {
+			animeName = showCrumb.textContent.trim() || null;
+		}
+
+		const breadcrumbs = document.querySelectorAll('nav[aria-label="breadcrumb"] li.breadcrumb-item, ol.breadcrumb li.breadcrumb-item');
 		breadcrumbs.forEach((li, index) => {
 			const text = li.textContent.trim();
 			const link = li.querySelector("a");
+			const href = link?.getAttribute("href") || "";
 
-			// Anime name is usually the 3rd breadcrumb (index 2)
-			if (index === 2 && link) {
-				animeName = link.querySelector("span")?.textContent?.trim() || text;
+			if (!animeName && index === 2 && link) {
+				animeName = link.textContent.trim() || null;
 			}
 
-			// Season info - "Staffel X"
-			if (text.toLowerCase().includes("staffel")) {
-				const match = text.match(/staffel\s*(\d+)/i);
-				if (match) {
-					season = parseInt(match[1], 10);
+			if (season === null) {
+				const seasonMatch = text.match(/staffel\s*(\d+)/i);
+				if (seasonMatch) {
+					season = parseInt(seasonMatch[1], 10);
+				} else if (/^filme$/i.test(text) || /\/staffel-0(?:\/|$)/i.test(href)) {
+					season = 0;
 				}
 			}
 
-			// Episode info - "Episode X"
-			if (text.toLowerCase().includes("episode")) {
-				const match = text.match(/episode\s*(\d+)/i);
-				if (match) {
-					episode = parseInt(match[1], 10);
+			if (episode === null) {
+				const epMatch = text.match(/(?:episode|film)\s*(\d+)/i);
+				if (epMatch) {
+					episode = parseInt(epMatch[1], 10);
 				}
 			}
 		});
 
-		// Fallback: try to parse from page title
-		// Format: "Episode 11 Staffel 1 von A Gatherer's Adventure in Isekai | AniWorld.to"
-		if (!animeName || !episode) {
-			const title = document.title;
-			const titleMatch = title.match(/Episode\s*(\d+)\s*Staffel\s*(\d+)\s*von\s*(.+?)\s*\|/i);
-			if (titleMatch) {
-				episode = episode || parseInt(titleMatch[1], 10);
-				season = parseInt(titleMatch[2], 10);
-				animeName = animeName || titleMatch[3].trim();
-			}
-		}
-
-		// Fallback: try meta tags
-		if (!animeName) {
-			const ogTitle = document.querySelector('meta[property="og:title"]')?.content;
-			if (ogTitle) {
-				const match = ogTitle.match(/Episode\s*(\d+)\s*Staffel\s*(\d+)\s*von\s*(.+)/i);
+		// 2. Episode heading context: "Jujutsu Kaisen · Staffel 1 · Episode 1"
+		if (!animeName || season === null || episode === null) {
+			const contextText = document.querySelector("h1.episode-title .episode-title__context")?.textContent?.trim();
+			if (contextText) {
+				const match = contextText.match(/^(.+?)\s*·\s*(?:Staffel\s*(\d+)|(Filme))\s*·\s*(?:Episode|Film)\s*(\d+)/i);
 				if (match) {
-					episode = episode || parseInt(match[1], 10);
-					season = parseInt(match[2], 10);
-					animeName = match[3].trim();
+					animeName = animeName || match[1].trim();
+					if (season === null) season = match[2] ? parseInt(match[2], 10) : 0;
+					if (episode === null) episode = parseInt(match[4], 10);
 				}
 			}
 		}
 
-		// Try getting anime name from series title element
-		if (!animeName) {
-			const seriesTitle = document.querySelector(".series-title h1 span");
-			if (seriesTitle) {
-				animeName = seriesTitle.textContent.trim();
+		// 3. Page title & og:title: "Jujutsu Kaisen S01E01 | AniWorld"
+		if (!animeName || season === null || episode === null) {
+			const titles = [
+				document.title,
+				document.querySelector('meta[property="og:title"]')?.getAttribute("content") || "",
+			];
+			for (const rawTitle of titles) {
+				const match = rawTitle.match(/^(.+?)\s+S(\d+)E(\d+)(?:\s*\||$)/i);
+				if (match) {
+					animeName = animeName || match[1].trim();
+					if (season === null) season = parseInt(match[2], 10);
+					if (episode === null) episode = parseInt(match[3], 10);
+					break;
+				}
 			}
 		}
 
-		if (animeName && episode) {
-			console.log("VOE AniSkip: AniWorld parsed -", { animeName, season, episode });
-			return { animeName, season, episode, source: "aniworld" };
+		// 4. URL path & series info card fallback: /anime/<slug>/staffel-X/episode-Y
+		if (season === null || episode === null) {
+			const urlMatch = window.location.pathname.match(/\/staffel-(\d+)\/episode-(\d+)/i);
+			if (urlMatch) {
+				if (season === null) season = parseInt(urlMatch[1], 10);
+				if (episode === null) episode = parseInt(urlMatch[2], 10);
+			}
+		}
+
+		if (!animeName) {
+			const seriesLink = document.querySelector(".series-info-card__title a");
+			if (seriesLink) {
+				animeName = seriesLink.textContent.trim() || null;
+			}
+		}
+
+		if (animeName && episode !== null) {
+			const resolvedSeason = season === null ? 1 : season;
+			console.log("VOE AniSkip: AniWorld parsed -", { animeName, season: resolvedSeason, episode });
+			return { animeName, season: resolvedSeason, episode, source: "aniworld" };
 		}
 
 		console.log("VOE AniSkip: Could not parse AniWorld info");
