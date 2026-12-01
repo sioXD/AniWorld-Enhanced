@@ -45,7 +45,7 @@
 			startedFromAutoNav = true;
 			autoNavStyle = document.createElement("style");
 			autoNavStyle.textContent =
-				".jw-display-icon-container, .jw-icon-display, .jw-display { opacity: 0 !important; } html, body, * { cursor: none !important; } body { background: #000 !important; }";
+				".jw-display-icon-container, .jw-icon-display, .jw-display, .jw-preview, div.spin, img.icon { opacity: 0 !important; } html, body, * { cursor: none !important; } body { background: #000 !important; }";
 			(document.head || document.documentElement).appendChild(autoNavStyle);
 			setTimeout(hideAutoNavStyle, 12000);
 		}
@@ -102,7 +102,7 @@
 				return;
 			}
 			if (attempts < maxAttempts) {
-				setTimeout(check, 500);
+				setTimeout(check, startedFromAutoNav ? 150 : 500);
 			}
 		};
 		check();
@@ -372,6 +372,7 @@
 		function waitForPlayer(timeout = 2000) {
 			return new Promise((resolve, reject) => {
 				const startTime = Date.now();
+				const nativeFallbackDelay = startedFromAutoNav ? 150 : 350;
 				const check = () => {
 					try {
 						if (typeof window.jwplayer === "function") {
@@ -389,6 +390,13 @@
 								return;
 							}
 						}
+						// In Firefox's isolated content-script world, page-defined window.jwplayer
+						// is never exposed; once <video> is mounted inside JWPlayer, wrap it quickly
+						// instead of burning the full 2s timeout.
+						if (videoEl && Date.now() - startTime >= nativeFallbackDelay) {
+							resolve(createVideoWrapper(videoEl));
+							return;
+						}
 					} catch (e) {}
 
 					if (Date.now() - startTime > timeout) {
@@ -400,7 +408,7 @@
 						reject(new Error("Player not found"));
 						return;
 					}
-					setTimeout(check, 200);
+					setTimeout(check, startedFromAutoNav ? 80 : 200);
 				};
 				check();
 			});
@@ -1807,10 +1815,12 @@
 			}
 
 			// Some players resolve play() without actually starting.
-			await delay(300);
 			if (!isPlaybackActive()) {
-				clickPlayButtonOnce();
-				throw new Error("playback-did-not-start");
+				await delay(200);
+				if (!isPlaybackActive()) {
+					clickPlayButtonOnce();
+					throw new Error("playback-did-not-start");
+				}
 			}
 		}
 
@@ -1877,7 +1887,7 @@
 		}
 
 		function sendAutoplayAck(id, started, muted) {
-			if (started) hideAutoNavStyle();
+			hideAutoNavStyle();
 			if (isUnloading) return;
 			try {
 				window.top.postMessage({ type: "ANISKIP_AUTOPLAY_ACK", id, started, muted }, "*");
@@ -2251,9 +2261,9 @@
 		});
 
 		if (document.readyState === "loading") {
-			document.addEventListener("DOMContentLoaded", () => setTimeout(init, 300));
+			document.addEventListener("DOMContentLoaded", () => setTimeout(init, startedFromAutoNav ? 0 : 300));
 		} else {
-			setTimeout(init, 500);
+			setTimeout(init, startedFromAutoNav ? 0 : 500);
 		}
 	} // End of runExtension
 

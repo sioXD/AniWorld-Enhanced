@@ -159,6 +159,7 @@
 				const iframe = findPlayerIframe();
 				if (iframe) {
 					ensureIframePermissions(iframe);
+					hideAutoplayCurtain();
 					iframe.src = playUrl;
 					iframe.style.display = "inline-block";
 				}
@@ -647,6 +648,149 @@
 		};
 	}
 
+	// ============================================================
+	// Autoplay transition curtain (covers VOE's play button while loading)
+	// ============================================================
+	let autoplayCurtainTimer = null;
+
+	function ensureAutoplayCurtainStyles() {
+		if (document.getElementById("aniskip-curtain-style")) return;
+		const style = document.createElement("style");
+		style.id = "aniskip-curtain-style";
+		style.textContent = `
+			#aniskip-autoplay-curtain {
+				position: absolute;
+				inset: 0;
+				z-index: 2147483647;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 14px;
+				background: radial-gradient(circle at 50% 45%, rgba(20, 32, 42, 0.96), #000 80%);
+				color: #e8eef2;
+				font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+				opacity: 1;
+				transition: opacity 0.22s ease;
+				pointer-events: none;
+				user-select: none;
+			}
+			#aniskip-autoplay-curtain.aniskip-curtain--fullscreen {
+				position: fixed;
+			}
+			#aniskip-autoplay-curtain.aniskip-curtain--hiding {
+				opacity: 0;
+			}
+			#aniskip-autoplay-curtain .aniskip-curtain-spinner {
+				width: 42px;
+				height: 42px;
+				border-radius: 50%;
+				border: 3px solid rgba(255, 255, 255, 0.14);
+				border-top-color: var(--aniskip-curtain-accent, #637cf9);
+				animation: aniskipCurtainSpin 0.8s linear infinite;
+			}
+			#aniskip-autoplay-curtain .aniskip-curtain-label {
+				font-size: 14px;
+				font-weight: 600;
+				letter-spacing: 0.01em;
+			}
+			#aniskip-autoplay-curtain .aniskip-curtain-sub {
+				font-size: 12px;
+				color: rgba(232, 238, 242, 0.68);
+			}
+			@keyframes aniskipCurtainSpin {
+				to {
+					transform: rotate(360deg);
+				}
+			}
+		`;
+		(document.head || document.documentElement).appendChild(style);
+	}
+
+	function formatEpisodeLabelFromUrl(url) {
+		try {
+			const pathname = new URL(url, window.location.origin).pathname;
+			const match = pathname.match(/\/staffel-(\d+)\/episode-(\d+)/i);
+			if (match) {
+				const s = String(parseInt(match[1], 10)).padStart(2, "0");
+				const e = String(parseInt(match[2], 10)).padStart(2, "0");
+				return `S${s} E${e}`;
+			}
+		} catch (e) {}
+		return "";
+	}
+
+	function showAutoplayCurtain(targetUrl) {
+		const container = getPlayerContainer();
+		if (!container) return;
+
+		ensureAutoplayCurtainStyles();
+		clearTimeout(autoplayCurtainTimer);
+
+		let curtain = document.getElementById("aniskip-autoplay-curtain");
+		if (!curtain) {
+			curtain = document.createElement("div");
+			curtain.id = "aniskip-autoplay-curtain";
+			curtain.setAttribute("role", "status");
+			curtain.setAttribute("aria-live", "polite");
+
+			const spinner = document.createElement("div");
+			spinner.className = "aniskip-curtain-spinner";
+			const label = document.createElement("div");
+			label.className = "aniskip-curtain-label";
+			const sub = document.createElement("div");
+			sub.className = "aniskip-curtain-sub";
+
+			curtain.append(spinner, label, sub);
+			container.appendChild(curtain);
+		} else if (curtain.parentElement !== container) {
+			container.appendChild(curtain);
+		}
+
+		curtain.classList.remove("aniskip-curtain--hiding");
+		curtain.classList.toggle("aniskip-curtain--fullscreen", playerFullscreen);
+
+		const epTag = formatEpisodeLabelFromUrl(targetUrl || window.location.href);
+		const labelEl = curtain.querySelector(".aniskip-curtain-label");
+		const subEl = curtain.querySelector(".aniskip-curtain-sub");
+		if (labelEl) labelEl.textContent = "Starting next episode…";
+		if (subEl) subEl.textContent = epTag ? `${epTag} · Autoplay` : "Autoplay";
+
+		browser.storage.local
+			.get({ language: DEFAULT_SETTINGS.language, uiTheme: DEFAULT_SETTINGS.uiTheme })
+			.then(({ language, uiTheme }) => {
+				const activeCurtain = document.getElementById("aniskip-autoplay-curtain");
+				if (!activeCurtain) return;
+				activeCurtain.style.setProperty(
+					"--aniskip-curtain-accent",
+					uiTheme === "classic" ? "#ff3366" : "#637cf9",
+				);
+				const lbl = activeCurtain.querySelector(".aniskip-curtain-label");
+				if (lbl) {
+					lbl.textContent =
+						language === "de" ? "Nächste Folge wird gestartet…" : "Starting next episode…";
+				}
+			})
+			.catch(() => {});
+
+		// Safety timeout so the player is never obscured indefinitely
+		autoplayCurtainTimer = setTimeout(hideAutoplayCurtain, 18000);
+	}
+
+	function hideAutoplayCurtain() {
+		clearTimeout(autoplayCurtainTimer);
+		autoplayCurtainTimer = null;
+
+		const curtain = document.getElementById("aniskip-autoplay-curtain");
+		if (!curtain) return;
+		curtain.classList.add("aniskip-curtain--hiding");
+		setTimeout(() => {
+			if (curtain.classList.contains("aniskip-curtain--hiding")) {
+				curtain.remove();
+			}
+		}, 240);
+	}
+
 	// Repeatedly ask the player frame to start playback until it acknowledges.
 	function startAutoplayDelivery(intent) {
 		let finished = false;
@@ -664,6 +808,7 @@
 			clearTimeout(observerTimer);
 			observer?.disconnect();
 			window.removeEventListener("message", onMessage);
+			hideAutoplayCurtain();
 		};
 
 		const deliver = () => {
@@ -814,6 +959,7 @@
 		const intent = createAutoplayIntent(targetUrl, force);
 
 		console.log("VOE AniSkip: Going to next episode:", targetUrl, prefetched ? "(prefetched)" : "");
+		showAutoplayCurtain(targetUrl);
 
 		// Try the in-page navigation first: it keeps fullscreen and the tab's user
 		// activation alive, which is what lets the next episode start (with sound).
@@ -882,6 +1028,7 @@
 
 		if (event.data?.type === "ANISKIP_AUTOPLAY_ACK") {
 			console.log("VOE AniSkip: Autoplay ACK", event.data.started, event.data.muted);
+			hideAutoplayCurtain();
 			if (event.data.started && event.data.muted) {
 				armTopDocumentUnmute();
 			}
@@ -1184,6 +1331,11 @@
 			restoreInlineStyle(iframe);
 		}
 
+		const curtain = document.getElementById("aniskip-autoplay-curtain");
+		if (curtain) {
+			curtain.classList.toggle("aniskip-curtain--fullscreen", playerFullscreen);
+		}
+
 		findPlayerIframes().forEach(notifyFullscreenState);
 	}
 
@@ -1209,6 +1361,7 @@
 		const intent = takeAutoplayIntent();
 		if (!intent) return;
 		console.log("VOE AniSkip: Resuming autoplay after reload");
+		showAutoplayCurtain(window.location.href);
 		startAutoplayDelivery(intent);
 	}
 
