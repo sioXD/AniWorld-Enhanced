@@ -985,16 +985,22 @@
 		return Promise.resolve();
 	}
 
-	// "Fullscreen" is the browser window in fullscreen plus a full-viewport player
-	// layout. Real DOM fullscreen is dropped by Firefox as soon as the player
-	// frame navigates to the next episode and cannot be re-entered without a user
-	// gesture; window fullscreen (via the background script) survives it.
+	// Prefer real DOM fullscreen on the outer player wrapper (.player-wrap) so
+	// both Firefox and Zen Browser hide all browser chrome (sidebar + topbar),
+	// while surviving in-page episode switches because the top document and
+	// wrapper stay mounted. Fall back to window fullscreen only if DOM
+	// fullscreen is rejected (e.g. without a user gesture after a hard reload).
 	const FULLSCREEN_FLAG_KEY = "aniskipPlayerFullscreen";
 	let playerFullscreen = false;
+	let fullscreenMode = null; // "dom" | "window" | null
 	let fullscreenEnteredAt = 0;
 	try {
 		playerFullscreen = sessionStorage.getItem(FULLSCREEN_FLAG_KEY) === "1";
 	} catch (e) {}
+
+	function getPlayerContainer() {
+		return document.querySelector(".player-wrap") || findPlayerIframe()?.parentElement || null;
+	}
 
 	let topCursorTimer = null;
 	function ensureTopCursorStyle() {
@@ -1042,7 +1048,14 @@
 	window.addEventListener("mousedown", resetTopCursor, true);
 	window.addEventListener("pointermove", handleTopPointerMove, true);
 
+	function enterWindowFullscreenFallback() {
+		fullscreenMode = "window";
+		browser.runtime.sendMessage({ action: "setWindowFullscreen", fullscreen: true }).catch(() => {});
+		adaptPlayerLayout();
+	}
+
 	function setPlayerFullscreen(on) {
+		const prevMode = fullscreenMode;
 		playerFullscreen = on;
 		try {
 			if (on) {
@@ -1051,15 +1064,36 @@
 				sessionStorage.removeItem(FULLSCREEN_FLAG_KEY);
 			}
 		} catch (e) {}
+
 		if (on) {
 			fullscreenEnteredAt = Date.now();
 			resetTopCursor();
+
+			const target = getPlayerContainer() || document.documentElement;
+			if (target && typeof target.requestFullscreen === "function") {
+				fullscreenMode = "dom";
+				adaptPlayerLayout();
+				Promise.resolve(target.requestFullscreen()).catch((error) => {
+					if (!playerFullscreen || fullscreenMode !== "dom") return;
+					console.warn("VOE AniSkip: DOM fullscreen rejected, falling back to window fullscreen", error);
+					enterWindowFullscreenFallback();
+				});
+			} else {
+				enterWindowFullscreenFallback();
+			}
 		} else {
+			fullscreenMode = null;
 			document.documentElement.classList.remove("aniskip-cursor-hidden");
 			clearTimeout(topCursorTimer);
+
+			if (document.fullscreenElement) {
+				document.exitFullscreen().catch(() => {});
+			}
+			if (prevMode === "window") {
+				browser.runtime.sendMessage({ action: "setWindowFullscreen", fullscreen: false }).catch(() => {});
+			}
+			adaptPlayerLayout();
 		}
-		browser.runtime.sendMessage({ action: "setWindowFullscreen", fullscreen: on }).catch(() => {});
-		adaptPlayerLayout();
 	}
 
 	function enterFullscreen() {
@@ -1069,12 +1103,13 @@
 	// Leaving window fullscreen from outside (F11) must drop the layout too.
 	let fullscreenResizeTimer = null;
 	window.addEventListener("resize", () => {
-		if (!playerFullscreen) return;
+		if (!playerFullscreen || fullscreenMode !== "window") return;
 		clearTimeout(fullscreenResizeTimer);
 		fullscreenResizeTimer = setTimeout(() => {
-			if (!playerFullscreen || Date.now() - fullscreenEnteredAt < 2000) return;
+			if (!playerFullscreen || fullscreenMode !== "window" || Date.now() - fullscreenEnteredAt < 2000) return;
 			if (!window.fullScreen && window.innerHeight < screen.height * 0.9) {
 				playerFullscreen = false;
+				fullscreenMode = null;
 				try {
 					sessionStorage.removeItem(FULLSCREEN_FLAG_KEY);
 				} catch (e) {}
@@ -1122,7 +1157,7 @@
 
 	// Stretch the player to fill the screen while the top document is fullscreen.
 	function adaptPlayerLayout() {
-		const container = document.querySelector(".player-wrap") || findPlayerIframe()?.parentElement;
+		const container = getPlayerContainer();
 		const iframe = findPlayerIframe();
 
 		if (playerFullscreen) {
@@ -1152,12 +1187,23 @@
 		findPlayerIframes().forEach(notifyFullscreenState);
 	}
 
-	document.addEventListener("fullscreenchange", adaptPlayerLayout);
+	document.addEventListener("fullscreenchange", () => {
+		if (playerFullscreen && fullscreenMode === "dom" && !document.fullscreenElement) {
+			setPlayerFullscreen(false);
+			return;
+		}
+		adaptPlayerLayout();
+	});
 
 	// Check if we should auto-play after a fallback reload.
 	function checkAutoPlay() {
 		if (playerFullscreen) {
-			adaptPlayerLayout();
+			if (!document.fullscreenElement) {
+				enterWindowFullscreenFallback();
+			} else {
+				fullscreenMode = "dom";
+				adaptPlayerLayout();
+			}
 			resetTopCursor();
 		}
 		const intent = takeAutoplayIntent();
