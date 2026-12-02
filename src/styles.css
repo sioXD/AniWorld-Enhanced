@@ -330,7 +330,7 @@
 :fullscreen #aniskip-skip-button,
 :-webkit-full-screen #aniskip-skip-button,
 :-moz-full-screen #aniskip-skip-button {
-	bottom: 90px;
+	right: 24px;
 }
 
 #aniskip-container.aniskip-fullscreen #aniskip-panel,
@@ -345,8 +345,8 @@
 /* ===================== */
 #aniskip-skip-button {
 	position: fixed;
-	bottom: 60px;
-	right: 10px;
+	bottom: calc(var(--aniskip-controlbar-height, 76px) + 10px);
+	right: 20px;
 	min-width: 128px;
 	width: auto;
 	height: 50px;
@@ -367,6 +367,11 @@
 	z-index: 101;
 	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 	font-family: inherit;
+}
+
+/* Crunchyroll-style low corner position while the player control bar is hidden */
+#aniskip-skip-button.aniskip-skip-docked {
+	bottom: 24px;
 }
 
 #aniskip-skip-button:hover {

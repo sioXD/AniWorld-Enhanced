@@ -797,6 +797,7 @@
 					}
 				}
 				updateFullscreenButtonState();
+				syncWithPlayerControls();
 			}
 
 			document.addEventListener("fullscreenchange", handleFullscreenChange);
@@ -813,10 +814,24 @@
 				const controlbarHidden = controlbar && window.getComputedStyle(controlbar).opacity === "0";
 				const shouldHide = controlsHidden || controlbarHidden;
 
+				if (controlbar) {
+					const rect = controlbar.getBoundingClientRect();
+					if (rect.height > 0 && rect.top >= 0 && rect.top < window.innerHeight) {
+						const clearance = Math.max(Math.ceil(rect.height), Math.ceil(window.innerHeight - rect.top));
+						if (clearance <= window.innerHeight * 0.4) {
+							container.style.setProperty("--aniskip-controlbar-height", `${clearance}px`);
+						}
+					}
+				}
+
 				mountNextEpisodeButton();
 				mountSpeedControl();
 				setupFullscreenButton();
 				updateFullscreenButtonState();
+
+				if (skipBtn) {
+					skipBtn.classList.toggle("aniskip-skip-docked", Boolean(shouldHide));
+				}
 
 				if (nextEpisodeBtn) {
 					const showNext = shouldShowNextEpisodeButton();
@@ -2110,6 +2125,7 @@
 					showCursor();
 				}
 				updateFullscreenButtonState();
+				state.ui.syncWithPlayerControls?.();
 			}
 			if (event.data?.type === "ANISKIP_FALLBACK_FULLSCREEN") {
 				const target = document.querySelector(".jwplayer, .jw-wrapper") || document.documentElement;
