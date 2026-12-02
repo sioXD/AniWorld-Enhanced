@@ -125,7 +125,14 @@
 			settings: { ...DEFAULT_SETTINGS },
 			settingsLoaded: false,
 			topFullscreen: false,
-			ui: { container: null, skipButton: null, panel: null, nextEpisodeButton: null, syncWithPlayerControls: null },
+			ui: {
+				container: null,
+				skipButton: null,
+				panel: null,
+				nextEpisodeButton: null,
+				speedControl: null,
+				syncWithPlayerControls: null,
+			},
 			nextEpisodeAvailable: false,
 			skippedSegments: new Set(),
 			activeSegmentId: null,
@@ -509,6 +516,55 @@
 			} catch (e) {}
 		}
 
+		function updateSpeedControlTheme(theme) {
+			const control = state.ui.speedControl;
+			if (!control) return;
+			control.classList.remove("theme-classic", "theme-aniworld");
+			control.classList.add(`theme-${theme || DEFAULT_SETTINGS.uiTheme}`);
+		}
+
+		// Mount the speed control inside JWPlayer's control bar between volume and
+		// time so it inherits control bar auto-hide and never overlaps Firefox's
+		// native Picture-in-Picture toggle.
+		function mountSpeedControl() {
+			const control = state.ui.speedControl;
+			if (!control) return;
+
+			if (!state.settings.showSpeedControl) {
+				if (state.ui.container && control.parentNode !== state.ui.container) {
+					state.ui.container.appendChild(control);
+				}
+				return;
+			}
+
+			const controlbar = document.querySelector(".jw-controlbar");
+			if (!controlbar) return;
+
+			// Clean up any duplicate speed controls in the control bar
+			controlbar.querySelectorAll(".aniskip-speed-control").forEach((el) => {
+				if (el !== control) el.remove();
+			});
+
+			const timeAnchor = controlbar.querySelector(".jw-text-elapsed, .jw-text-countdown, .jw-text-duration");
+			if (timeAnchor && timeAnchor.parentNode) {
+				const parent = timeAnchor.parentNode;
+				if (control.parentNode !== parent || control.nextElementSibling !== timeAnchor) {
+					parent.insertBefore(control, timeAnchor);
+				}
+				return;
+			}
+
+			const volumeAnchor =
+				controlbar.querySelector(".jw-horizontal-volume-container") ||
+				controlbar.querySelector(".jw-icon-volume");
+			if (volumeAnchor && volumeAnchor.parentNode) {
+				const parent = volumeAnchor.parentNode;
+				if (control.parentNode !== parent || volumeAnchor.nextElementSibling !== control) {
+					parent.insertBefore(control, volumeAnchor.nextSibling);
+				}
+			}
+		}
+
 		function updateNextEpisodeButtonLabel() {
 			const button = state.ui.nextEpisodeButton;
 			if (!button) return;
@@ -622,11 +678,13 @@
 			const existing = document.getElementById("aniskip-container");
 			if (existing) existing.remove();
 
-			// The next episode button lives inside the player control bar and is not
-			// removed with the container, so clean it up explicitly.
-			document.querySelectorAll("#aniskip-next-episode-btn, .aniskip-next-episode-btn").forEach((el) => {
-				el.remove();
-			});
+			// The next episode button and speed control live inside the player control
+			// bar and are not removed with the container, so clean them up explicitly.
+			document
+				.querySelectorAll("#aniskip-next-episode-btn, .aniskip-next-episode-btn, #aniskip-speed-control, .aniskip-speed-control")
+				.forEach((el) => {
+					el.remove();
+				});
 
 			const container = document.createElement("div");
 			container.id = "aniskip-container";
@@ -690,10 +748,10 @@
       <button id="aniskip-toggle-btn" class="aniskip-toggle-btn" type="button" title="AniSkip">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
       </button>
-      <div id="aniskip-speed-control" class="aniskip-speed-control aniskip-hidden">
-        <button id="aniskip-speed-minus" class="aniskip-speed-btn">−</button>
-        <button id="aniskip-speed-display" class="aniskip-speed-display">1.0x</button>
-        <button id="aniskip-speed-plus" class="aniskip-speed-btn">+</button>
+      <div id="aniskip-speed-control" class="jw-reset aniskip-speed-control aniskip-hidden">
+        <button id="aniskip-speed-minus" class="aniskip-speed-btn" type="button" aria-label="Decrease speed"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="12" x2="20" y2="12"/></svg></button>
+        <button id="aniskip-speed-display" class="aniskip-speed-display" type="button" aria-label="Reset speed">1.0x</button>
+        <button id="aniskip-speed-plus" class="aniskip-speed-btn" type="button" aria-label="Increase speed"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/></svg></button>
       </div>
       <div id="aniskip-autoplay-hint" class="aniskip-autoplay-hint aniskip-hidden" role="status"></div>
     `;
@@ -715,8 +773,11 @@
 			state.ui.skipButton = container.querySelector("#aniskip-skip-button");
 			state.ui.panel = container.querySelector("#aniskip-panel");
 			state.ui.nextEpisodeButton = container.querySelector("#aniskip-next-episode-btn");
+			state.ui.speedControl = container.querySelector("#aniskip-speed-control");
+			updateSpeedControlTheme(theme);
 			updateNextEpisodeButtonLabel();
 			mountNextEpisodeButton();
+			mountSpeedControl();
 
 			// Watch for fullscreen changes and move UI accordingly
 			function handleFullscreenChange() {
@@ -744,7 +805,7 @@
 			function syncWithPlayerControls() {
 				const toggleBtn = container.querySelector("#aniskip-toggle-btn");
 				const skipBtn = state.ui.skipButton;
-				const speedControl = container.querySelector("#aniskip-speed-control");
+				const speedControl = state.ui.speedControl;
 				const nextEpisodeBtn = state.ui.nextEpisodeButton;
 				const playerContainer = document.querySelector(".jw-wrapper, .jwplayer");
 				const controlsHidden = playerContainer && playerContainer.classList.contains("jw-flag-user-inactive");
@@ -753,6 +814,7 @@
 				const shouldHide = controlsHidden || controlbarHidden;
 
 				mountNextEpisodeButton();
+				mountSpeedControl();
 				setupFullscreenButton();
 				updateFullscreenButtonState();
 
@@ -762,22 +824,27 @@
 					nextEpisodeBtn.setAttribute("aria-hidden", String(!showNext));
 				}
 
+				const speedMounted = Boolean(speedControl && speedControl.closest(".jw-controlbar"));
+				if (speedControl && speedMounted) {
+					speedControl.classList.remove("aniskip-controls-hidden");
+				}
+
 				if (!state.ui.panel.classList.contains("aniskip-hidden")) {
 					toggleBtn.classList.remove("aniskip-controls-hidden");
 					skipBtn.classList.remove("aniskip-controls-hidden");
-					if (speedControl) speedControl.classList.remove("aniskip-controls-hidden");
+					if (speedControl && !speedMounted) speedControl.classList.remove("aniskip-controls-hidden");
 					return;
 				}
 
 				if (shouldHide) {
 					toggleBtn.classList.add("aniskip-controls-hidden");
 					skipBtn.classList.toggle("aniskip-controls-hidden", !state.skipPeekActive);
-					if (speedControl) speedControl.classList.add("aniskip-controls-hidden");
+					if (speedControl && !speedMounted) speedControl.classList.add("aniskip-controls-hidden");
 					hideCursor();
 				} else {
 					toggleBtn.classList.remove("aniskip-controls-hidden");
 					skipBtn.classList.remove("aniskip-controls-hidden");
-					if (speedControl) speedControl.classList.remove("aniskip-controls-hidden");
+					if (speedControl && !speedMounted) speedControl.classList.remove("aniskip-controls-hidden");
 				}
 			}
 
@@ -870,6 +937,10 @@
 				e.target &&
 				state.ui.nextEpisodeButton &&
 				(e.target === state.ui.nextEpisodeButton || state.ui.nextEpisodeButton.contains(e.target));
+			const isSpeedControl = (e) =>
+				e.target &&
+				state.ui.speedControl &&
+				(e.target === state.ui.speedControl || state.ui.speedControl.contains(e.target));
 
 			window.addEventListener(
 				"keydown",
@@ -879,6 +950,10 @@
 							e.preventDefault();
 							requestNextEpisode(true);
 						}
+						e.stopPropagation();
+						return;
+					}
+					if (isSpeedControl(e)) {
 						e.stopPropagation();
 						return;
 					}
@@ -905,14 +980,14 @@
 			window.addEventListener(
 				"keypress",
 				(e) => {
-					if (isInsideContainer(e) || isNextEpisodeButton(e)) e.stopPropagation();
+					if (isInsideContainer(e) || isNextEpisodeButton(e) || isSpeedControl(e)) e.stopPropagation();
 				},
 				true,
 			);
 			window.addEventListener(
 				"keyup",
 				(e) => {
-					if (isInsideContainer(e) || isNextEpisodeButton(e)) e.stopPropagation();
+					if (isInsideContainer(e) || isNextEpisodeButton(e) || isSpeedControl(e)) e.stopPropagation();
 				},
 				true,
 			);
@@ -950,12 +1025,23 @@
 			container.querySelector("#aniskip-set-end").addEventListener("click", () => setTimeFromPlayer("end"));
 			container.querySelector("#aniskip-submit-btn").addEventListener("click", submitSkipTime);
 			container.querySelector("#aniskip-refresh").addEventListener("click", refreshSkipTimes);
-			container.querySelector("#aniskip-speed-minus").addEventListener("click", () => changeSpeed(-0.25));
-			container.querySelector("#aniskip-speed-plus").addEventListener("click", () => changeSpeed(0.25));
-			container.querySelector("#aniskip-speed-display").addEventListener("click", resetSpeed);
+			const speedControlEl = state.ui.speedControl;
+			speedControlEl.addEventListener("click", (e) => e.stopPropagation());
+			speedControlEl.querySelector("#aniskip-speed-minus").addEventListener("click", (e) => {
+				e.stopPropagation();
+				changeSpeed(-0.25);
+			});
+			speedControlEl.querySelector("#aniskip-speed-plus").addEventListener("click", (e) => {
+				e.stopPropagation();
+				changeSpeed(0.25);
+			});
+			speedControlEl.querySelector("#aniskip-speed-display").addEventListener("click", (e) => {
+				e.stopPropagation();
+				resetSpeed();
+			});
 
 			if (state.settings.showSpeedControl) {
-				container.querySelector("#aniskip-speed-control").classList.remove("aniskip-hidden");
+				speedControlEl.classList.remove("aniskip-hidden");
 			}
 
 			if (autoplay.activeHintKind) {
@@ -2293,9 +2379,14 @@
 					applyPanelTranslations(container);
 				}
 
-				// Update speed control visibility
-				const speedControl = document.getElementById("aniskip-speed-control");
+				if (message.settings.uiTheme) {
+					updateSpeedControlTheme(message.settings.uiTheme);
+				}
+
+				// Update speed control visibility and control bar mount
+				const speedControl = state.ui.speedControl || document.getElementById("aniskip-speed-control");
 				if (speedControl) {
+					mountSpeedControl();
 					if (message.settings.showSpeedControl) {
 						speedControl.classList.remove("aniskip-hidden");
 					} else {
