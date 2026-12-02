@@ -112,6 +112,8 @@
 	function runExtension() {
 		console.log("VOE AniSkip: Content script running on", window.location.href);
 
+		const SKIP_PEEK_DURATION_MS = 6000;
+
 		let state = {
 			player: null,
 			skipTimes: [],
@@ -126,6 +128,10 @@
 			ui: { container: null, skipButton: null, panel: null, nextEpisodeButton: null, syncWithPlayerControls: null },
 			nextEpisodeAvailable: false,
 			skippedSegments: new Set(),
+			activeSegmentId: null,
+			skipPeekActive: false,
+			skipPeekTimer: null,
+			skipButtonHovered: false,
 			pendingSkipConfirm: null,
 			skipConfirmTimeout: null,
 			initialized: false,
@@ -765,7 +771,7 @@
 
 				if (shouldHide) {
 					toggleBtn.classList.add("aniskip-controls-hidden");
-					skipBtn.classList.add("aniskip-controls-hidden");
+					skipBtn.classList.toggle("aniskip-controls-hidden", !state.skipPeekActive);
 					if (speedControl) speedControl.classList.add("aniskip-controls-hidden");
 					hideCursor();
 				} else {
@@ -823,7 +829,19 @@
 				state.ui.panel.classList.add("aniskip-hidden");
 				scheduleCursorHide();
 			});
-			container.querySelector("#aniskip-skip-button").addEventListener("click", skipCurrent);
+			state.skipButtonHovered = false;
+			const skipButtonEl = container.querySelector("#aniskip-skip-button");
+			skipButtonEl.addEventListener("click", skipCurrent);
+			skipButtonEl.addEventListener("mouseenter", () => {
+				state.skipButtonHovered = true;
+			});
+			skipButtonEl.addEventListener("mouseleave", () => {
+				state.skipButtonHovered = false;
+				if (state.skipPeekActive && !state.skipPeekTimer) {
+					state.skipPeekActive = false;
+					state.ui.syncWithPlayerControls?.();
+				}
+			});
 			container.querySelector("#aniskip-confirm-yes").addEventListener("click", (e) => {
 				e.stopPropagation();
 				handleSkipConfirm(true);
@@ -1318,6 +1336,35 @@
 			}, 5000);
 		}
 
+		function clearSkipPeek() {
+			clearTimeout(state.skipPeekTimer);
+			state.skipPeekTimer = null;
+			if (state.skipPeekActive) {
+				state.skipPeekActive = false;
+				state.ui.syncWithPlayerControls?.();
+			}
+		}
+
+		// Briefly reveal only the skip button when entering a segment, even while
+		// player controls are hidden due to mouse inactivity.
+		function triggerSkipPeek() {
+			const skipButton = state.ui.skipButton;
+			if (skipButton) {
+				// Force layout while .aniskip-controls-hidden is still applied so a
+				// freshly unhidden button fades in smoothly instead of popping in.
+				void skipButton.offsetWidth;
+			}
+			state.skipPeekActive = true;
+			clearTimeout(state.skipPeekTimer);
+			state.skipPeekTimer = setTimeout(() => {
+				state.skipPeekTimer = null;
+				if (state.skipButtonHovered) return;
+				state.skipPeekActive = false;
+				state.ui.syncWithPlayerControls?.();
+			}, SKIP_PEEK_DURATION_MS);
+			state.ui.syncWithPlayerControls?.();
+		}
+
 		function checkSkipSegments() {
 			if (!state.player) return;
 			if (state.ui.skipButton && state.ui.skipButton.classList.contains("aniskip-confirm-mode")) return;
@@ -1337,6 +1384,8 @@
 
 						if (shouldAutoSkip && !state.skippedSegments.has(segmentId)) {
 							state.skippedSegments.add(segmentId);
+							state.activeSegmentId = null;
+							clearSkipPeek();
 
 							// Skip to end of segment
 							seekPlayer(endTime + state.settings.skipOffset);
@@ -1352,11 +1401,21 @@
 						}
 
 						if (state.settings.showButtons && !state.skippedSegments.has(segmentId)) {
+							const enteredSegment = state.activeSegmentId !== segmentId;
+							state.activeSegmentId = segmentId;
 							showSkipButton(segment);
+							if (enteredSegment) {
+								triggerSkipPeek();
+							}
 							return;
 						}
 					}
 				}
+			}
+
+			if (state.activeSegmentId !== null) {
+				state.activeSegmentId = null;
+				clearSkipPeek();
 			}
 
 			if (state.settings.showButtons && state.settings.alwaysShowButton) {
@@ -1411,6 +1470,8 @@
 
 			if (endTime && state.player) {
 				state.skippedSegments.add(skipId);
+				state.activeSegmentId = null;
+				clearSkipPeek();
 
 				// Skip to end of segment
 				seekPlayer(endTime + state.settings.skipOffset);
@@ -2026,6 +2087,8 @@
 
 		async function refreshSkipTimes() {
 			state.skippedSegments.clear();
+			state.activeSegmentId = null;
+			clearSkipPeek();
 			await fetchSkipTimes();
 		}
 
@@ -2244,6 +2307,8 @@
 				const skipButton = document.getElementById("aniskip-skip-button");
 				if (skipButton) {
 					if (!message.settings.showButtons) {
+						state.activeSegmentId = null;
+						clearSkipPeek();
 						skipButton.classList.add("aniskip-hidden");
 					} else if (!message.settings.alwaysShowButton && skipButton.dataset.skipType === "manual-90") {
 						skipButton.classList.add("aniskip-hidden");
