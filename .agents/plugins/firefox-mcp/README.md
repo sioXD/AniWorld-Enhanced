@@ -6,8 +6,7 @@ Integrates Mozilla's official [firefox-mcp](https://github.com/mozilla/firefox-m
 
 `mcp_config.json` launches `@mozilla/firefox-mcp@latest` with `--tool-preset developer` in a visible Firefox window (WebExtension loading, console logs, network inspection, screenshots, and debugging).
 
-- **Windows:** Uses `cmd /c npx ...` so `npx.cmd` resolves reliably when spawned by MCP clients.
-- **macOS / Linux:** Replace `"command": "cmd"` and leading `"/c"` with `"command": "npx"`.
+- **Cross-platform (Windows / Linux / macOS):** Uses `node` as the entry binary and dispatches to `cmd.exe /d /c npx ...` on Windows (`npx.cmd`) or directly to `npx ...` on Linux/macOS, so no OS-specific edits are needed.
 
 ## Requirements
 
