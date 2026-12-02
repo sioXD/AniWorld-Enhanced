@@ -574,12 +574,17 @@ document.addEventListener("DOMContentLoaded", async () => {
 	renderVersion();
 	initTabs();
 
-	// Load theme immediately to prevent flash
+	// Load theme and language immediately to prevent flash
 	try {
-		const result = await browser.storage.local.get({ uiTheme: DEFAULT_SETTINGS.uiTheme });
+		const result = await browser.storage.local.get({
+			uiTheme: DEFAULT_SETTINGS.uiTheme,
+			language: DEFAULT_SETTINGS.language,
+		});
 		document.body.setAttribute("data-theme", result.uiTheme);
+		applyTranslations(result.language);
 	} catch (e) {
 		document.body.setAttribute("data-theme", DEFAULT_SETTINGS.uiTheme);
+		applyTranslations(DEFAULT_SETTINGS.language);
 	}
 
 	loadSettings();

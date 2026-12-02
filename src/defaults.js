@@ -11,7 +11,7 @@
 // the same frame twice (race between webNavigation and the onMessage path), and
 // a repeated `const` declaration would throw a SyntaxError and stop injection.
 var DEFAULT_SETTINGS = {
-	language: "en",
+	language: "de",
 	autoSkipOp: false,
 	autoSkipEd: false,
 	autoSkipRecap: false,
