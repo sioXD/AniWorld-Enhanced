@@ -65,6 +65,7 @@ This fork adds the following features to enhance the viewing experience on AniWo
 - Repo name change: Aniworld-AP --> Aniworld-AP [Fork]
 - Reade in Deutsch schreiben (vllt auch docs) (docs sind eh gerade ein bisschen unnötig)
 - Chrome publischen (Manifest V2 -> V3)
+- (vielleicht) Automatischer sync mit `MyAnimeList (MAL)` or `AniList (AL)`
 
 ## Development
 
