@@ -60,6 +60,12 @@ This fork adds the following features to enhance the viewing experience on AniWo
 - **Layout** - Controls rearranged: info toggle at top-right, skip/speed/panel at bottom
 - **Info Toggle** - Info icon (top-right) replaces double-arrow, opens the AniSkip panel
 
+## TODOs
+- when the Endings starts, a timer counts down and then changes to the next episode
+- Repo name change: Aniworld-AP --> Aniworld-AP [Fork]
+- Reade in Deutsch schreiben (vllt auch docs) (docs sind eh gerade ein bisschen unnötig)
+- Chrome publischen (Manifest V2 -> V3)
+
 ## Development
 
 ### Requirements
