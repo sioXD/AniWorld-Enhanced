@@ -680,6 +680,9 @@
 			if (state.ui.panel && !state.ui.panel.classList.contains("aniskip-hidden")) {
 				return;
 			}
+			if (!isPlaybackActive()) {
+				return;
+			}
 			ensureCursorStyles();
 			document.documentElement.classList.add("aniskip-cursor-hidden");
 			document.documentElement.style.cursor = "none";
@@ -859,16 +862,42 @@
 			document.addEventListener("fullscreenchange", handleFullscreenChange);
 			document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
 
+			function isControlbarHidden(controlbar, playerContainer) {
+				if (controlbar) {
+					for (
+						let el = controlbar;
+						el && el !== playerContainer && el !== document.body;
+						el = el.parentElement
+					) {
+						const style = window.getComputedStyle(el);
+						const opacity = parseFloat(style.opacity);
+						if (
+							style.display === "none" ||
+							style.visibility === "hidden" ||
+							(Number.isFinite(opacity) && opacity < 0.05)
+						) {
+							return true;
+						}
+					}
+					return false;
+				}
+				return Boolean(
+					playerContainer &&
+						playerContainer.classList.contains("jw-flag-user-inactive") &&
+						!playerContainer.classList.contains("jw-state-paused") &&
+						!playerContainer.classList.contains("jw-state-idle") &&
+						!playerContainer.classList.contains("jw-state-complete"),
+				);
+			}
+
 			function syncWithPlayerControls() {
 				const toggleBtn = container.querySelector("#aniskip-toggle-btn");
 				const skipBtn = state.ui.skipButton;
 				const speedControl = state.ui.speedControl;
 				const nextEpisodeBtn = state.ui.nextEpisodeButton;
 				const playerContainer = document.querySelector(".jw-wrapper, .jwplayer");
-				const controlsHidden = playerContainer && playerContainer.classList.contains("jw-flag-user-inactive");
 				const controlbar = document.querySelector(".jw-controlbar");
-				const controlbarHidden = controlbar && window.getComputedStyle(controlbar).opacity === "0";
-				const shouldHide = controlsHidden || controlbarHidden;
+				const shouldHide = isControlbarHidden(controlbar, playerContainer);
 
 				if (controlbar) {
 					const rect = controlbar.getBoundingClientRect();
