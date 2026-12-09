@@ -249,8 +249,8 @@ export const SETTINGS_GROUPS: SettingGroup[] = [
 				defaultState: "value",
 				label: { en: "Skip Offset", de: "Skip-Versatz" },
 				description: {
-					en: "Seconds added to the segment end time after skipping (range −5 s to +5 s in 0.5 s steps). Negative values land slightly before the cut.",
-					de: "Sekunden, die nach dem Skip auf das Segmentende addiert werden (Bereich −5 s bis +5 s in 0,5-s-Schritten). Negative Werte landen kurz vor dem Übergang.",
+					en: "Seconds added to the segment end time after skipping (range −10 s to +10 s in 0.5 s steps). Negative values land slightly before the cut.",
+					de: "Sekunden, die nach dem Skip auf das Segmentende addiert werden (Bereich −10 s bis +10 s in 0,5-s-Schritten). Negative Werte landen kurz vor dem Übergang.",
 				},
 			},
 		],
