@@ -49,7 +49,7 @@ powershell -File pack.ps1
 ./pack.sh
 ```
 
-Both scripts stamp the version from `manifest.json` and the current build date into `src/popup.html`, then build the Firefox package into `web-ext-artifacts/`. Ignore rules for `web-ext lint`, `build`, and `sign` live in a single shared config: `.web-ext-config.mjs` (which excludes `docs/`, `.github/`, `.agents/`, Markdown files, and pack scripts).
+Both scripts stamp the version from `manifest.json` and the current build date into `src/popup.html`, then build two browser-specific archives into `web-ext-artifacts/`: `aniworld_enhanced-<version>-firefox.zip` (Firefox MV2 for AMO) and `aniworld_enhanced-<version>-chrome.zip` (Chrome MV3 for Chrome Web Store). Ignore rules for `web-ext lint`, `build`, and `sign` live in a single shared config: `.web-ext-config.mjs` (which excludes `docs/`, `.github/`, `.agents/`, Markdown files, and pack scripts).
 
 ```bash
 # Validate the add-on package without building a ZIP

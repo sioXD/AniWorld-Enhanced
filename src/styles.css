@@ -367,6 +367,7 @@
 	overflow: hidden;
 	transition:
 		bottom 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+		width 0.44s cubic-bezier(0.22, 1, 0.36, 1),
 		opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1),
 		visibility 0.25s cubic-bezier(0.4, 0, 0.2, 1),
 		border-color 0.3s ease,
@@ -422,23 +423,22 @@
 .aniskip-ending-countdown {
 	display: grid;
 	grid-template-rows: 0fr;
-	max-width: 128px;
+	width: 0;
+	min-width: 100%;
 	opacity: 0;
 	pointer-events: none;
 	transition:
 		grid-template-rows 0.36s cubic-bezier(0.4, 0, 0.2, 1),
-		max-width 0.36s cubic-bezier(0.4, 0, 0.2, 1),
 		opacity 0.2s ease;
 }
 
 #aniskip-skip-button.aniskip-countdown-active .aniskip-ending-countdown {
 	grid-template-rows: 1fr;
-	max-width: 280px;
+	width: auto;
 	opacity: 1;
 	pointer-events: auto;
 	transition:
 		grid-template-rows 0.44s cubic-bezier(0.22, 1, 0.36, 1),
-		max-width 0.44s cubic-bezier(0.22, 1, 0.36, 1),
 		opacity 0.3s ease 0.08s;
 }
 
@@ -451,6 +451,7 @@
 	position: relative;
 	display: flex;
 	flex-direction: column;
+	min-width: max-content;
 	border-bottom: 1px solid var(--aniskip-border-subtle);
 	transform: translateY(-6px);
 	transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
@@ -625,46 +626,49 @@
 	text-transform: lowercase;
 }
 
-/* Skip confirm UI (shown after a manual skip) */
+/* Skip confirm UI (shown after a manual 90s skip) */
 #aniskip-skip-button.aniskip-confirm-mode {
-	width: 128px;
+	width: auto;
+	min-width: 204px;
 	min-height: 50px;
-	height: 50px;
+	height: auto;
 	cursor: default;
 	flex-direction: column;
 	gap: 0;
-	padding: 6px 8px 6px 8px;
+	padding: 0;
+	border-radius: 12px;
+	border-color: var(--aniskip-border-glow);
+	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 18px var(--aniskip-accent-glow);
 }
 
 #aniskip-skip-button.aniskip-confirm-mode:hover {
 	transform: none;
-	border-color: var(--aniskip-border-subtle);
-	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+	border-color: var(--aniskip-border-glow);
+	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 18px var(--aniskip-accent-glow);
 }
 
 .aniskip-skip-confirm {
 	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
+	flex-direction: column;
+	align-items: stretch;
 	width: 100%;
-	height: 100%;
 	position: relative;
-	padding-bottom: 8px;
+	animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aniskip-skip-confirm-header {
+	padding: 10px 14px 8px;
+	text-align: center;
 }
 
 .aniskip-skip-confirm-text {
-	flex: 1;
-	font-size: 10px;
+	display: block;
+	font-size: 12px;
 	font-weight: 600;
-	color: white;
+	color: var(--aniskip-text-primary);
 	text-align: center;
-	line-height: 1;
+	line-height: 1.3;
 	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	max-width: 100%;
 }
 
 .aniskip-skip-confirm-text.aniskip-confirm-success {
@@ -675,41 +679,69 @@
 	color: #ef4444;
 }
 
-.aniskip-confirm-btn {
-	flex-shrink: 0;
-	border: none;
-	background: rgba(255, 255, 255, 0.08);
-	color: white;
-	cursor: pointer;
-	font-size: 16px;
-	line-height: 1;
-	width: 30px;
-	height: 30px;
-	border-radius: 8px;
+.aniskip-skip-confirm-actions {
 	display: flex;
 	align-items: center;
+	gap: 6px;
+	padding: 0 10px 10px;
+}
+
+.aniskip-skip-confirm.aniskip-confirm-feedback .aniskip-skip-confirm-header {
+	padding: 14px 18px;
+}
+
+.aniskip-confirm-btn {
+	flex: 1;
+	border: 1px solid var(--aniskip-border-subtle);
+	background: rgba(255, 255, 255, 0.06);
+	color: var(--aniskip-text-primary);
+	cursor: pointer;
+	font-family: inherit;
+	font-size: 11.5px;
+	font-weight: 600;
+	line-height: 1;
+	height: 28px;
+	padding: 0 10px;
+	border-radius: 7px;
+	display: inline-flex;
+	align-items: center;
 	justify-content: center;
-	transition: all 0.2s;
+	gap: 5px;
+	white-space: nowrap;
+	transition:
+		background 0.18s ease,
+		border-color 0.18s ease,
+		color 0.18s ease,
+		transform 0.15s ease;
+}
+
+.aniskip-confirm-btn:active {
+	transform: scale(0.96);
+}
+
+#aniskip-confirm-yes {
+	background: rgba(34, 197, 94, 0.16);
+	border-color: rgba(34, 197, 94, 0.35);
+	color: #86efac;
 }
 
 #aniskip-confirm-yes:hover {
-	background: rgba(34, 197, 94, 0.25);
-	color: #22c55e;
+	background: rgba(34, 197, 94, 0.28);
+	border-color: rgba(34, 197, 94, 0.55);
+	color: #dcfce7;
 }
 
 #aniskip-confirm-no:hover {
-	background: rgba(239, 68, 68, 0.25);
-	color: #ef4444;
+	background: rgba(239, 68, 68, 0.2);
+	border-color: rgba(239, 68, 68, 0.45);
+	color: #fca5a5;
 }
 
 /* Countdown bar shown below the skip confirm buttons */
 .aniskip-skip-confirm-bar {
-	position: absolute;
-	left: 0;
-	right: 0;
-	bottom: 0;
+	width: 100%;
 	height: 3px;
-	background: rgba(255, 255, 255, 0.08);
+	background: rgba(255, 255, 255, 0.1);
 	overflow: hidden;
 }
 
@@ -717,8 +749,8 @@
 	display: block;
 	height: 100%;
 	width: 100%;
-	border-radius: 2px;
-	background: linear-gradient(135deg, var(--aniskip-accent-primary), var(--aniskip-accent-secondary));
+	background: linear-gradient(90deg, var(--aniskip-accent-primary), var(--aniskip-accent-secondary));
+	transform-origin: left center;
 }
 
 /* ===================== */
@@ -963,6 +995,8 @@
 	border: none;
 	color: white;
 	font-size: 18px;
+	line-height: 1;
+	padding: 0;
 	width: 28px;
 	height: 28px;
 	border-radius: 8px;
@@ -970,6 +1004,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	overflow: hidden;
 	transition: all 0.2s ease;
 }
 
@@ -1270,10 +1305,11 @@
 	background: rgba(255, 255, 255, 0.25);
 }
 
-/* Prevent horizontal scroll */
+/* Prevent horizontal scroll on scrollable containers without forcing overflow-y: auto on buttons */
 #aniskip-panel,
-#aniskip-panel * {
-	overflow-x: hidden !important;
+.aniskip-panel-content,
+#aniskip-search-results {
+	overflow-x: hidden;
 }
 
 /* ===================== */

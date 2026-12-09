@@ -595,16 +595,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 	initColorPicker();
 	initResetButton();
 
-	// Setup dependency listeners
-	const showButtonsEl = document.getElementById("showButtons");
-	if (showButtonsEl) {
-		showButtonsEl.addEventListener("change", updateDependentSettings);
-	}
-
-	const showSpeedControlEl = document.getElementById("showSpeedControl");
-	if (showSpeedControlEl) {
-		showSpeedControlEl.addEventListener("change", updateDependentSettings);
-	}
+	// Setup dependency listeners automatically for every parent referenced via data-depends-on
+	const dependencyParents = new Set(
+		Array.from(document.querySelectorAll(".setting-row[data-depends-on]"), (row) => row.dataset.dependsOn),
+	);
+	dependencyParents.forEach((parentId) => {
+		const parentEl = document.getElementById(parentId);
+		if (parentEl) {
+			parentEl.addEventListener("change", updateDependentSettings);
+		}
+	});
 
 	// Add change listeners to all settings
 	getSettingElements().forEach((element) => {

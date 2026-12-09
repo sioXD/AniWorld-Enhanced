@@ -4,7 +4,7 @@
   <img src="docs/img/device-shot.png" alt="Device Shots">
 </p>
 
-A Firefox extension that auto-skips openings (OP) and endings (ED) on [aniworld.to](https://aniworld.to) using the [AniSkip](https://api.aniskip.com) API, with seamless in-page next-episode autoplay, Zen Browser & Firefox fullscreen support, speed control, and more. Originally forked from [Ziegel8171/Aniworld-AP](https://github.com/Ziegel8171/Aniworld-AP).
+A cross-browser (Firefox MV2 & Chrome MV3) extension that auto-skips openings (OP) and endings (ED) on [aniworld.to](https://aniworld.to) using the [AniSkip](https://api.aniskip.com) API, with seamless in-page next-episode autoplay, Zen Browser & Firefox fullscreen support, speed control, and more. Originally forked from [Ziegel8171/Aniworld-AP](https://github.com/Ziegel8171/Aniworld-AP).
 
 > [!NOTE]
 > **Works on mobile too** — AniWorld Enhanced runs in Firefox for Android just like on desktop. Install it from
@@ -29,17 +29,17 @@ A Firefox extension that auto-skips openings (OP) and endings (ED) on [aniworld.
 
 Install the signed build from addons.mozilla.org. Updates are delivered automatically.
 
-### From a release ZIP (temporary)
+### From a release ZIP (Firefox temporary / Chrome unpacked)
 
-1. Download the `.zip` from the [latest release](https://github.com/sioXD/AniWorld-Enhanced/releases/latest) and extract it.
-2. Open `about:debugging#/runtime/this-firefox` in Firefox.
-3. Click **Load Temporary Add-on…** and select the extracted `manifest.json`.
+1. Download the matching `.zip` (`*-firefox.zip` or `*-chrome.zip`) from the [latest release](https://github.com/sioXD/AniWorld-Enhanced/releases/latest) and extract it.
+2. **Firefox:** Open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** → select `manifest.json`.
+3. **Chrome / Chromium:** Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder.
 
-Temporary add-ons are removed when Firefox restarts. For a permanent install use the AMO build (or a self-built signed `.xpi`).
+Temporary add-ons in Firefox are removed when Firefox restarts. For a permanent Firefox install use the AMO build (or a self-built signed `.xpi`).
 
 ### Requirements
 
-- Firefox **142.0** or newer (desktop or Android).
+- **Firefox 142.0+** (Desktop, Zen Browser, or Android) or **Chrome / Chromium 121+**.
 - The extension only activates inside the VOE player iframe on `aniworld.to` and needs network access to the AniSkip API.
 
 ## Highlights
@@ -63,7 +63,6 @@ Key features and improvements built on top of the original [AniWorld AP](https:/
 
 ## TODOs
 
-- Chrome publishing (Manifest V2 -> V3)
 - (maybe) Automatic sync with `MyAnimeList (MAL)` or `AniList (AL)`
 
 ## Development
@@ -92,7 +91,7 @@ pack.ps1
 ./pack.sh
 ```
 
-Both scripts stamp the current version and date into `src/popup.html` and build a ZIP into `web-ext-artifacts/` via `web-ext build`. `web-ext` must be installed globally. The files that end up in the archive are defined in `.web-ext-config.mjs` (it also applies to `web-ext lint` and `web-ext sign`).
+Both scripts stamp the current version and date into `src/popup.html` and build two browser-specific ZIPs into `web-ext-artifacts/`: `*-firefox.zip` (Manifest V2, zero-setup permissions on Firefox & Zen Browser) and `*-chrome.zip` (Manifest V3) via `web-ext build`. `web-ext` must be installed globally. The files that end up in the archives are defined in `.web-ext-config.mjs` (it also applies to `web-ext lint` and `web-ext sign`).
 
 ### Releasing (CI/CD)
 

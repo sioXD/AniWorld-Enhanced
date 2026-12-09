@@ -14,7 +14,7 @@ import Steps from "../../../components/mdx/Steps.astro";
 
 ## End-to-end flow
 
-AniWorld Enhanced splits responsibilities cleanly across three contexts: a page script on `aniworld.to`, a persistent background script that owns all external API calls and iframe injection, and the overlay script injected into the VOE player iframe.
+AniWorld Enhanced splits responsibilities cleanly across three contexts: a page script on `aniworld.to`, a background script (MV2 persistent background in Firefox, MV3 service worker in Chrome) that owns all external API calls and iframe injection, and the overlay script injected into the VOE player iframe.
 
 <Steps>
 	<ol>
@@ -40,8 +40,8 @@ AniWorld Enhanced splits responsibilities cleanly across three contexts: a page 
 
 | Path | Role |
 | --- | --- |
-| `manifest.json` | Manifest V2 extension metadata, permissions, content script rules & minimum Firefox version |
-| `src/defaults.js` | Single source of truth for `DEFAULT_SETTINGS` shared by all scripts |
+| `manifest.json` | Firefox Manifest V2 metadata & permissions (transformed automatically to Chrome Manifest V3 during packaging) |
+| `src/defaults.js` | Single source of truth for `DEFAULT_SETTINGS` and the cross-browser `browser` namespace shim |
 | `src/background.js` | AniSkip / AniList / Kitsu API proxy, redirect resolution, subframe injection, window fullscreen fallback |
 | `src/aniworld.js` | Page parsing, persistent language memory, in-page episode switching, DOM fullscreen, watched sync |
 | `src/content.js` | VOE JWPlayer overlay, skip logic, progress-bar markers, speed widget, autoplay controller, AniSkip panel |
@@ -57,6 +57,7 @@ Everything is declared up front in `manifest.json` so Firefox displays the compl
 | `storage` | Persist user settings, per-season MAL cache, preferred speed and audio/subtitle language locally. |
 | `activeTab` | Push changed settings from the popup directly into the active tab without reloading. |
 | `webNavigation` | Detect when VOE player subframes commit and load so the overlay can be injected reliably (including after in-page episode switches). |
+| `scripting` *(Chrome MV3)* | Inject `src/styles.css`, `src/defaults.js`, and `src/content.js` into detected VOE player subframes (Firefox MV2 uses `tabs.executeScript`/`insertCSS`). |
 | `<all_urls>` | Inject the player overlay into VOE iframes whose mirror domains rotate frequently, and resolve provider redirects. |
 | `https://api.aniskip.com/*` | Fetch community skip segments, vote on timestamps, and submit new segments. |
 

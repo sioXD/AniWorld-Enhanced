@@ -14,7 +14,7 @@ import Steps from "../../../components/mdx/Steps.astro";
 
 ## Ablauf im Überblick
 
-AniWorld Enhanced trennt die Aufgaben sauber auf drei Kontexte: ein Seitenskript auf `aniworld.to`, ein persistentes Background-Skript für alle externen API-Aufrufe & die Iframe-Injection sowie das Overlay-Skript im VOE-Iframe.
+AniWorld Enhanced trennt die Aufgaben sauber auf drei Kontexte: ein Seitenskript auf `aniworld.to`, ein Background-Skript (MV2 in Firefox, MV3-Service-Worker in Chrome) für alle externen API-Aufrufe & die Iframe-Injection sowie das Overlay-Skript im VOE-Iframe.
 
 <Steps>
 	<ol>
@@ -40,8 +40,8 @@ AniWorld Enhanced trennt die Aufgaben sauber auf drei Kontexte: ein Seitenskript
 
 | Datei | Aufgabe |
 | --- | --- |
-| `manifest.json` | Manifest-V2-Metadaten, Berechtigungen, Content-Script-Regeln & Firefox-Mindestversion |
-| `src/defaults.js` | Zentrale `DEFAULT_SETTINGS` als Single Source of Truth |
+| `manifest.json` | Firefox-Manifest-V2-Metadaten & Berechtigungen (wird beim Packaging automatisch zusätzlich als Chrome-Manifest-V3 gebaut) |
+| `src/defaults.js` | Zentrale `DEFAULT_SETTINGS` als Single Source of Truth + `browser`-Shim für Chrome |
 | `src/background.js` | AniSkip-/AniList-/Kitsu-Proxy, Redirect-Auflösung, Iframe-Injection, Fenster-Fullscreen-Fallback |
 | `src/aniworld.js` | Seiten-Parsing, Sprachspeicher, In-Page-Episodenwechsel, DOM-Fullscreen, Gesehen-Sync |
 | `src/content.js` | VOE-JWPlayer-Overlay, Skip-Logik, Balken-Markierungen, Geschwindigkeitsregler, Autoplay-Controller, AniSkip-Panel |
@@ -57,6 +57,7 @@ Alle Berechtigungen sind vorab in `manifest.json` deklariert, sodass Firefox sie
 | `storage` | Lokales Speichern von Einstellungen, MAL-Cache, bevorzugter Geschwindigkeit und Sprachspur. |
 | `activeTab` | Überträgt geänderte Einstellungen aus dem Popup sofort ohne Reload in den aktuellen Tab. |
 | `webNavigation` | Erkennt das Laden und Wechseln von VOE-Subframes für eine zuverlässige Overlay-Injection (auch nach In-Page-Wechseln). |
+| `scripting` *(Chrome MV3)* | Injiziert `src/styles.css`, `src/defaults.js` und `src/content.js` in erkannte VOE-Subframes (Firefox MV2 nutzt `tabs.executeScript`/`insertCSS`). |
 | `<all_urls>` | Injection in VOE-Iframes mit häufig wechselnden Mirror-Domains sowie Auflösung von Weiterleitungen. |
 | `https://api.aniskip.com/*` | Abrufen, Bewerten und Einreichen von Community-Skip-Zeiten. |
 

@@ -15,8 +15,7 @@ import { SITE, docUrl } from "../../../data/site";
 
 ## Voraussetzungen
 
-- **Firefox {SITE.minFirefoxVersion}+** (Desktop oder Firefox für Android) oder ein Firefox-basierter Browser wie **Zen Browser**.
-- **Nur für Firefox:** Die Extension nutzt die `browser.*`-WebExtension-API und ist nicht mit Chrome/Chromium kompatibel.
+- **Firefox {SITE.minFirefoxVersion}+** (Desktop oder Firefox für Android), **Zen Browser** oder **Chrome / Chromium 121+** (Manifest V3).
 - **VOE-Player auf `aniworld.to`:** Das Overlay wird ausschließlich in eingebetteten VOE-Iframes aktiv und benötigt Zugriff auf `api.aniskip.com` (sowie AniList / Kitsu für den MAL-Abgleich).
 
 ## Installation
@@ -46,18 +45,18 @@ import { SITE, docUrl } from "../../../data/site";
 	</ol>
 </Steps>
 
-### Option 2: Release-ZIP temporär laden
+### Option 2: Release-ZIP laden (Firefox temporär / Chrome entpackt)
 
 <Steps>
 	<ol>
 		<li>
-			Lade die <code>.zip</code>-Datei aus dem <a href={SITE.latestReleaseUrl} target="_blank" rel="noreferrer">neuesten GitHub-Release</a> herunter und entpacke sie.
+			Lade die passende <code>.zip</code>-Datei (<code>{"*-firefox.zip"}</code> oder <code>{"*-chrome.zip"}</code>) aus dem <a href={SITE.latestReleaseUrl} target="_blank" rel="noreferrer">neuesten GitHub-Release</a> herunter und entpacke sie.
 		</li>
 		<li>
-			Öffne <code>about:debugging#/runtime/this-firefox</code> in Firefox oder Zen Browser.
+			<strong>Firefox / Zen Browser:</strong> Öffne <code>about:debugging#/runtime/this-firefox</code> → <strong>Temporäres Add-on laden…</strong> → entpackte <code>manifest.json</code> wählen.
 		</li>
 		<li>
-			Klicke auf <strong>Temporäres Add-on laden…</strong> und wähle die entpackte <code>manifest.json</code>.
+			<strong>Chrome / Chromium:</strong> Öffne <code>chrome://extensions</code>, aktiviere den <strong>Entwicklermodus</strong>, klicke auf <strong>Entpackte Erweiterung laden</strong> und wähle den entpackten Ordner.
 		</li>
 	</ol>
 </Steps>

@@ -49,7 +49,7 @@ powershell -File pack.ps1
 ./pack.sh
 ```
 
-Beide Skripte schreiben Version aus `manifest.json` sowie das aktuelle Datum in `src/popup.html` und bauen das ZIP-Archiv unter `web-ext-artifacts/`. Alle Ausschlussregeln für `web-ext lint`, `build` und `sign` liegen zentral in `.web-ext-config.mjs` (inkl. Ausschluss von `docs/`, `.github/`, `.agents/`, Markdown-Dateien und Pack-Skripten).
+Beide Skripte schreiben Version aus `manifest.json` sowie das aktuelle Datum in `src/popup.html` und bauen zwei browser-spezifische Archive unter `web-ext-artifacts/`: `aniworld_enhanced-<version>-firefox.zip` (Firefox MV2 für AMO) und `aniworld_enhanced-<version>-chrome.zip` (Chrome MV3 für den Chrome Web Store). Alle Ausschlussregeln für `web-ext lint`, `build` und `sign` liegen zentral in `.web-ext-config.mjs` (inkl. Ausschluss von `docs/`, `.github/`, `.agents/`, Markdown-Dateien und Pack-Skripten).
 
 ```bash
 # Paket ohne ZIP-Build validieren

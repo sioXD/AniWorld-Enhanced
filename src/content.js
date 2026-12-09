@@ -154,6 +154,7 @@
 			},
 			pendingSkipConfirm: null,
 			skipConfirmTimeout: null,
+			skipWidthTimer: null,
 			initialized: false,
 		};
 
@@ -194,6 +195,8 @@
 				skipConfirmFailed: "Save failed",
 				skipConfirmYes: "Save segment",
 				skipConfirmNo: "Dismiss",
+				skipConfirmYesLabel: "Save",
+				skipConfirmNoLabel: "Dismiss",
 				statusWaitingForPlayer: "Waiting for video player...",
 				statusPlayerFound: "Player found, parsing anime info...",
 				statusUsingCached: "Using cached anime info",
@@ -254,6 +257,8 @@
 				skipConfirmFailed: "Speichern fehlgeschlagen",
 				skipConfirmYes: "Segment speichern",
 				skipConfirmNo: "Verwerfen",
+				skipConfirmYesLabel: "Speichern",
+				skipConfirmNoLabel: "Verwerfen",
 				statusWaitingForPlayer: "Warte auf Video-Player...",
 				statusPlayerFound: "Player gefunden, analysiere Anime-Info...",
 				statusUsingCached: "Verwende zwischengespeicherte Anime-Info",
@@ -739,14 +744,18 @@
           <span class="aniskip-skip-text" data-i18n="skipButtonText">Skip</span>
           <span class="aniskip-skip-type"></span>
         </div>
-        <span id="aniskip-skip-confirm" class="aniskip-skip-confirm aniskip-hidden">
-          <button id="aniskip-confirm-yes" class="aniskip-confirm-btn" title="Save" data-i18n-title="skipConfirmYes">&#10003;</button>
-          <span class="aniskip-skip-confirm-text"></span>
-          <button id="aniskip-confirm-no" class="aniskip-confirm-btn" title="Dismiss" data-i18n-title="skipConfirmNo">&#10007;</button>
-          <span class="aniskip-skip-confirm-bar">
+        <div id="aniskip-skip-confirm" class="aniskip-skip-confirm aniskip-hidden">
+          <div class="aniskip-skip-confirm-header">
+            <span class="aniskip-skip-confirm-text"></span>
+          </div>
+          <div class="aniskip-skip-confirm-actions">
+            <button id="aniskip-confirm-yes" class="aniskip-confirm-btn" type="button" title="Save segment" data-i18n-title="skipConfirmYes"><span aria-hidden="true">&#10003;</span><span data-i18n="skipConfirmYesLabel">Save</span></button>
+            <button id="aniskip-confirm-no" class="aniskip-confirm-btn" type="button" title="Dismiss" data-i18n-title="skipConfirmNo"><span aria-hidden="true">&#10007;</span><span data-i18n="skipConfirmNoLabel">Dismiss</span></button>
+          </div>
+          <div class="aniskip-skip-confirm-bar" aria-hidden="true">
             <span class="aniskip-skip-confirm-bar-fill"></span>
-          </span>
-        </span>
+          </div>
+        </div>
       </div>
       <div id="aniskip-panel" class="aniskip-hidden">
         <div class="aniskip-panel-header">
@@ -895,7 +904,10 @@
 
 				if (shouldHide) {
 					const keepSkipVisible =
-						state.skipPeekActive || state.endingCountdown.pending || state.endingCountdown.active;
+						state.skipPeekActive ||
+						state.endingCountdown.pending ||
+						state.endingCountdown.active ||
+						skipBtn.classList.contains("aniskip-confirm-mode");
 					toggleBtn.classList.add("aniskip-controls-hidden");
 					skipBtn.classList.toggle("aniskip-controls-hidden", !keepSkipVisible);
 					if (speedControl && !speedMounted) speedControl.classList.add("aniskip-controls-hidden");
@@ -1564,6 +1576,19 @@
 			}
 		}
 
+		function animateSkipButtonWidth(fromWidth, toWidth, durationMs = 440) {
+			const skipButton = state.ui.skipButton;
+			if (!skipButton || !fromWidth || !toWidth) return;
+			clearTimeout(state.skipWidthTimer);
+			skipButton.style.width = `${Math.ceil(fromWidth)}px`;
+			void skipButton.offsetWidth;
+			skipButton.style.width = `${Math.ceil(toWidth)}px`;
+			state.skipWidthTimer = setTimeout(() => {
+				state.skipWidthTimer = null;
+				skipButton.style.width = "";
+			}, durationMs + 40);
+		}
+
 		function stopEndingCountdown(dismiss = false) {
 			const cd = state.endingCountdown;
 			if (dismiss && cd.segmentId !== null) {
@@ -1573,6 +1598,7 @@
 				cancelAnimationFrame(cd.rafId);
 				cd.rafId = null;
 			}
+			const wasActive = cd.active;
 			const wasVisible = cd.pending || cd.active;
 			cd.segmentId = null;
 			cd.pending = false;
@@ -1584,7 +1610,22 @@
 
 			const skipButton = state.ui.skipButton;
 			if (skipButton) {
-				skipButton.classList.remove("aniskip-countdown-active", "aniskip-countdown-paused");
+				const fromWidth = wasActive ? skipButton.getBoundingClientRect().width : 0;
+				const mainEl = skipButton.querySelector(".aniskip-skip-main");
+				const targetWidth = mainEl ? Math.max(128, mainEl.scrollWidth + 2) : 128;
+				if (wasActive && fromWidth > 0 && !skipButton.classList.contains("aniskip-confirm-mode")) {
+					clearTimeout(state.skipWidthTimer);
+					skipButton.style.width = `${Math.ceil(fromWidth)}px`;
+					void skipButton.offsetWidth;
+					skipButton.classList.remove("aniskip-countdown-active", "aniskip-countdown-paused");
+					skipButton.style.width = `${Math.ceil(targetWidth)}px`;
+					state.skipWidthTimer = setTimeout(() => {
+						state.skipWidthTimer = null;
+						skipButton.style.width = "";
+					}, 480);
+				} else {
+					skipButton.classList.remove("aniskip-countdown-active", "aniskip-countdown-paused");
+				}
 			}
 			if (wasVisible) {
 				state.ui.syncWithPlayerControls?.();
@@ -1632,8 +1673,18 @@
 						cd.lastDisplayedSec = null;
 						updateEndingCountdownDisplay(Math.ceil(ENDING_COUNTDOWN_DURATION_MS / 1000), 1);
 						if (skipButton) {
-							void skipButton.offsetHeight;
+							const fromWidth = skipButton.getBoundingClientRect().width;
+							const countdownContent = skipButton.querySelector(".aniskip-ending-countdown-content");
+							const targetWidth = Math.max(fromWidth, (countdownContent ? countdownContent.scrollWidth : 0) + 2);
+							clearTimeout(state.skipWidthTimer);
+							skipButton.style.width = `${Math.ceil(fromWidth)}px`;
+							void skipButton.offsetWidth;
 							skipButton.classList.add("aniskip-countdown-active");
+							skipButton.style.width = `${Math.ceil(targetWidth)}px`;
+							state.skipWidthTimer = setTimeout(() => {
+								state.skipWidthTimer = null;
+								skipButton.style.width = "";
+							}, 480);
 						}
 						state.ui.syncWithPlayerControls?.();
 					}
@@ -1804,16 +1855,18 @@
 
 			const duration = state.player.getDuration() || 0;
 			const isOpening = duration > 0 ? startTime <= duration / 2 : true;
-			const typeLabel = isOpening ? "Opening" : "Ending";
+			const typeLabel = isOpening ? getMessage("typeOpening") : getMessage("typeEnding");
 
 			state.pendingSkipConfirm = { startTime, endTime, type: isOpening ? "op" : "ed" };
 
+			const fromWidth = skipButton.getBoundingClientRect().width;
 			const confirm = skipButton.querySelector(".aniskip-skip-confirm");
 			const textEl = skipButton.querySelector(".aniskip-skip-confirm-text");
 			textEl.textContent = getMessage("skipConfirmSave").replace("$1", typeLabel);
-			textEl.classList.remove("aniskip-confirm-success", "aniskip-confirm-error");
-			textEl.classList.remove("aniskip-hidden");
-			setSkipConfirmBtns(false);
+			textEl.classList.remove("aniskip-confirm-success", "aniskip-confirm-error", "aniskip-hidden");
+			confirm.classList.remove("aniskip-confirm-feedback");
+			setSkipConfirmActionsVisible(true);
+			setSkipConfirmBarVisible(true);
 
 			stopEndingCountdown(false);
 			skipButton.querySelector(".aniskip-skip-main").classList.add("aniskip-hidden");
@@ -1822,19 +1875,14 @@
 			confirm.classList.remove("aniskip-hidden");
 			skipButton.classList.add("aniskip-confirm-mode");
 			skipButton.classList.remove("aniskip-hidden");
-			clearTimeout(state.skipConfirmTimeout);
-			state.skipConfirmTimeout = setTimeout(() => {
-				showSkipConfirmBtns();
-			}, 3000);
-		}
+			state.ui.syncWithPlayerControls?.();
 
-		function showSkipConfirmBtns() {
-			const skipButton = state.ui.skipButton;
-			if (!skipButton || !skipButton.classList.contains("aniskip-confirm-mode")) return;
-			const textEl = skipButton.querySelector(".aniskip-skip-confirm-text");
-			textEl.classList.add("aniskip-hidden");
-			setSkipConfirmBtns(true);
-			setSkipConfirmBarVisible(true);
+			// Smoothly animate width from the compact Skip pill to the full confirm card
+			const targetWidth = Math.max(204, confirm.scrollWidth + 2);
+			if (fromWidth > 0 && targetWidth > fromWidth) {
+				animateSkipButtonWidth(fromWidth, targetWidth, 440);
+			}
+
 			startSkipConfirmCountdown();
 		}
 
@@ -1845,12 +1893,11 @@
 			if (bar) bar.classList.toggle("aniskip-hidden", !visible);
 		}
 
-		function setSkipConfirmBtns(visible) {
+		function setSkipConfirmActionsVisible(visible) {
 			const skipButton = state.ui.skipButton;
 			if (!skipButton) return;
-			skipButton.querySelectorAll(".aniskip-confirm-btn").forEach((btn) => {
-				btn.classList.toggle("aniskip-hidden", !visible);
-			});
+			const actions = skipButton.querySelector(".aniskip-skip-confirm-actions");
+			if (actions) actions.classList.toggle("aniskip-hidden", !visible);
 		}
 
 		function startSkipConfirmCountdown() {
@@ -1858,15 +1905,15 @@
 			const bar = skipButton && skipButton.querySelector(".aniskip-skip-confirm-bar-fill");
 			if (bar) {
 				bar.style.transition = "none";
-				bar.style.width = "100%";
+				bar.style.transform = "scaleX(1)";
 				void bar.offsetWidth;
-				bar.style.transition = "width 30s linear";
-				bar.style.width = "0%";
+				bar.style.transition = "transform 15s linear";
+				bar.style.transform = "scaleX(0)";
 			}
 			clearTimeout(state.skipConfirmTimeout);
 			state.skipConfirmTimeout = setTimeout(() => {
 				hideSkipConfirm();
-			}, 30000);
+			}, 15000);
 		}
 
 		function showSkipFeedback(text, type = "neutral") {
@@ -1880,7 +1927,8 @@
 			textEl.classList.toggle("aniskip-confirm-success", type === "success");
 			textEl.classList.toggle("aniskip-confirm-error", type === "error");
 			textEl.classList.remove("aniskip-hidden");
-			setSkipConfirmBtns(false);
+			confirm.classList.add("aniskip-confirm-feedback");
+			setSkipConfirmActionsVisible(false);
 			setSkipConfirmBarVisible(false);
 			confirm.classList.remove("aniskip-hidden");
 			skipButton.classList.add("aniskip-confirm-mode");
@@ -1896,17 +1944,21 @@
 			const skipButton = state.ui.skipButton;
 			if (!skipButton) return;
 			clearTimeout(state.skipConfirmTimeout);
+			clearTimeout(state.skipWidthTimer);
+			state.skipWidthTimer = null;
+			skipButton.style.width = "";
 			const bar = skipButton.querySelector(".aniskip-skip-confirm-bar-fill");
 			if (bar) {
 				bar.style.transition = "none";
-				bar.style.width = "100%";
+				bar.style.transform = "scaleX(1)";
 			}
 			const confirm = skipButton.querySelector(".aniskip-skip-confirm");
 			const textEl = skipButton.querySelector(".aniskip-skip-confirm-text");
 			skipButton.querySelector(".aniskip-skip-main").classList.remove("aniskip-hidden");
 			skipButton.querySelector(".aniskip-skip-text").classList.remove("aniskip-hidden");
 			skipButton.querySelector(".aniskip-skip-type").classList.remove("aniskip-hidden");
-			setSkipConfirmBtns(true);
+			setSkipConfirmActionsVisible(true);
+			confirm.classList.remove("aniskip-confirm-feedback");
 			textEl.classList.remove("aniskip-confirm-success", "aniskip-confirm-error");
 			confirm.classList.add("aniskip-hidden");
 			skipButton.classList.remove("aniskip-confirm-mode");

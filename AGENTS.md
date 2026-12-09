@@ -2,16 +2,16 @@
 
 ## Project
 
-Firefox WebExtension (Manifest V2) that auto-skips anime openings/endings on aniworld.to using the AniSkip API, with seamless in-page autoplay, fullscreen persistence, and speed controls. Originally forked from `Ziegel8171/Aniworld-AP`.
+Cross-browser WebExtension (Firefox 142+ MV2 & Chrome/Chromium MV3) that auto-skips anime openings/endings on aniworld.to using the AniSkip API, with seamless in-page autoplay, fullscreen persistence, ending countdown, and speed controls. Originally forked from `Ziegel8171/Aniworld-AP`.
 
 ## Key facts
 
 - **Zero toolchain.** Vanilla JS, no package.json, no npm, no bundler, no TypeScript, no tests.
-- **Firefox-only.** Uses `browser.*` API. Not compatible with Chrome/Chromium.
-- **No dev server.** Load via `about:debugging` → This Firefox → Load Temporary Add-on → `manifest.json`.
-- **Packaging:** `powershell -File pack.ps1` (requires `npm install --global web-ext`). Produces `.zip` via `web-ext build`. Ignore rules for `lint`/`build`/`sign` live in `.web-ext-config.mjs` — never add `--ignore-files` flags back to the scripts.
-- **Release:** Change the `version` field in `manifest.json` and push the commit to `main` → GitHub Actions in `.github/workflows/release.yml` detects the version change, creates the matching `v<version>` Git tag and Release with the built artifact. Optionally publishes to AMO if `AMO_ENABLED` variable and `AMO_JWT_ISSUER`/`AMO_JWT_SECRET` secrets are set. The popup footer shows the version from `runtime.getManifest()` and a build date that `pack.*` stamps into `<span id="releaseDate">` — never hardcode those two strings by hand. The Astro docs under `docs/` read `manifest.json`'s `version` automatically at build time (`docs/src/data/site.ts`), and `.github/workflows/docs.yml` redeploys them on `manifest.json` or `docs/**` pushes.
-- **Entrypoints:** `src/defaults.js` (shared `DEFAULT_SETTINGS`), `src/background.js` (persistent background), `src/aniworld.js` (aniworld.to content script), `src/content.js` (injected into VOE iframe), `src/popup.js` (settings popup).
+- **Cross-browser (Firefox MV2 + Chrome MV3).** Single shared `src/` codebase using `browser.*` with a lightweight `chrome` namespace shim in `src/defaults.js` and runtime feature detection in `src/background.js` (`action` vs `browserAction`, `scripting` vs `tabs.executeScript`). Root `manifest.json` stays **Manifest V2** so Firefox & Zen Browser grant `<all_urls>` automatically with zero setup (on fresh install, `about:debugging`, and AMO updates); `pack.ps1`/`pack.sh` generate the Chrome **Manifest V3** package automatically from it (Chrome grants MV3 `host_permissions` automatically).
+- **No dev server.** Load directly in Firefox (`about:debugging` → Load Temporary Add-on → `manifest.json`) or build the Chrome ZIP with `pack.ps1` and load unpacked in `chrome://extensions`.
+- **Packaging:** `powershell -File pack.ps1` or `./pack.sh` (requires `npm install --global web-ext`). Produces two clean store ZIPs in `web-ext-artifacts/`: `aniworld_enhanced-<version>-firefox.zip` (Firefox MV2, 0 AMO warnings) and `aniworld_enhanced-<version>-chrome.zip` (Chrome MV3, clean CWS upload). Ignore rules for `lint`/`build`/`sign` live in `.web-ext-config.mjs` — never add `--ignore-files` flags back to the scripts.
+- **Release:** Change the `version` field in `manifest.json` and push the commit to `main` → GitHub Actions in `.github/workflows/release.yml` detects the version change, creates the matching `v<version>` Git tag and Release with both Firefox MV2 & Chrome MV3 ZIPs. Optionally publishes the Firefox MV2 package to AMO if `AMO_ENABLED` variable and `AMO_JWT_ISSUER`/`AMO_JWT_SECRET` secrets are set. The popup footer shows the version from `runtime.getManifest()` and a build date that `pack.*` stamps into `<span id="releaseDate">` — never hardcode those two strings by hand. The Astro docs under `docs/` read `manifest.json`'s `version` automatically at build time (`docs/src/data/site.ts`), and `.github/workflows/docs.yml` redeploys them on `manifest.json` or `docs/**` pushes.
+- **Entrypoints:** `src/defaults.js` (shared `DEFAULT_SETTINGS` + `browser` shim), `src/background.js` (MV2 persistent background in Firefox / MV3 service worker in Chrome), `src/aniworld.js` (aniworld.to content script), `src/content.js` (injected into VOE iframe), `src/popup.js` (settings popup).
 
 ## Architecture
 

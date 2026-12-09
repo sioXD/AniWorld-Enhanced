@@ -79,8 +79,8 @@ jobs:
           node-version: 20
       - name: Install web-ext
         run: npm install --global web-ext
-      - name: Build extension
-        run: echo "" | pwsh -File pack.ps1
+      - name: Build Firefox & Chrome extensions
+        run: pwsh -File pack.ps1
         shell: bash
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
@@ -106,5 +106,5 @@ jobs:
           node-version: 20
       - name: Install web-ext
         run: npm install --global web-ext
-      - name: Sign & publish to AMO
+      - name: Sign & publish Firefox MV2 package to AMO
         run: web-ext sign --api-key ${{ secrets.AMO_JWT_ISSUER }} --api-secret ${{ secrets.AMO_JWT_SECRET }} --channel listed

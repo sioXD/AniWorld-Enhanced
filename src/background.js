@@ -1,5 +1,11 @@
-// Background script for VOE AniSkip
+// Background script / MV3 service worker for AniWorld Enhanced
 // Handles API requests and dynamic content script injection
+
+// Chrome MV3 runs this file as a service worker without manifest.background.scripts,
+// so load shared defaults and the `browser` namespace shim here.
+if (typeof importScripts === "function") {
+	importScripts("defaults.js");
+}
 
 const ANISKIP_API = "https://api.aniskip.com/v2";
 const ANILIST_API = "https://graphql.anilist.co";
@@ -7,11 +13,13 @@ const ANILIST_API = "https://graphql.anilist.co";
 // Track which frames we've injected into
 const injectedFrames = new Set();
 
-// Update toolbar icon based on theme
+// Update toolbar icon based on theme (MV3 `action` in Chrome, MV2 `browserAction` in Firefox)
 async function updateToolbarIcon(theme) {
-	const iconPath = theme === "aniworld" ? "icons/icon-aniworld.png" : "icons/icon-classic.png";
+	const iconPath = theme === "aniworld" ? "/icons/icon-aniworld.png" : "/icons/icon-classic.png";
+	const actionApi = browser.action || browser.browserAction;
+	if (!actionApi?.setIcon) return;
 	try {
-		await browser.browserAction.setIcon({
+		await actionApi.setIcon({
 			path: {
 				48: iconPath,
 				96: iconPath,
@@ -55,6 +63,14 @@ const settingsReady = (async () => {
 	await migrateSettings();
 	await initToolbarIcon();
 })();
+
+browser.runtime.onInstalled.addListener(() => {
+	settingsReady.then(() => initToolbarIcon()).catch(() => {});
+});
+
+browser.runtime.onStartup.addListener(() => {
+	settingsReady.then(() => initToolbarIcon()).catch(() => {});
+});
 
 // Generate a unique user ID for this installation
 async function getUserId() {
@@ -236,23 +252,34 @@ async function injectContentScript(tabId, frameId) {
 	injectedFrames.add(frameKey);
 
 	try {
-		// Inject CSS first
-		await browser.tabs.insertCSS(tabId, {
-			frameId: frameId,
-			file: "src/styles.css",
-		});
+		if (browser.scripting?.executeScript && browser.scripting?.insertCSS) {
+			// Chrome MV3 path
+			await browser.scripting.insertCSS({
+				target: { tabId, frameIds: [frameId] },
+				files: ["src/styles.css"],
+			});
 
-		// Inject shared defaults first
-		await browser.tabs.executeScript(tabId, {
-			frameId: frameId,
-			file: "src/defaults.js",
-		});
+			await browser.scripting.executeScript({
+				target: { tabId, frameIds: [frameId] },
+				files: ["src/defaults.js", "src/content.js"],
+			});
+		} else {
+			// Firefox MV2 path
+			await browser.tabs.insertCSS(tabId, {
+				frameId: frameId,
+				file: "src/styles.css",
+			});
 
-		// Then inject JS
-		await browser.tabs.executeScript(tabId, {
-			frameId: frameId,
-			file: "src/content.js",
-		});
+			await browser.tabs.executeScript(tabId, {
+				frameId: frameId,
+				file: "src/defaults.js",
+			});
+
+			await browser.tabs.executeScript(tabId, {
+				frameId: frameId,
+				file: "src/content.js",
+			});
+		}
 
 		console.log("VOE AniSkip: Injected content script into frame", frameId);
 	} catch (error) {
@@ -343,7 +370,38 @@ browser.webNavigation.onCommitted.addListener(async (details) => {
 browser.storage.local.remove(["autoPlayNextFlag", "shouldAutoPlay", "autoPlayTimestamp", "timestamp"]);
 
 // Window state before we switched it to fullscreen, per window id.
+// Stored in storage.session when available so it survives MV3 service worker restarts.
 const windowPreviousState = new Map();
+const WINDOW_STATE_KEY = "aniskipWindowPreviousState";
+
+async function saveWindowPreviousState(windowId, state) {
+	windowPreviousState.set(windowId, state);
+	try {
+		if (browser.storage?.session) {
+			const stored = await browser.storage.session.get({ [WINDOW_STATE_KEY]: {} });
+			const map = stored[WINDOW_STATE_KEY] || {};
+			map[String(windowId)] = state;
+			await browser.storage.session.set({ [WINDOW_STATE_KEY]: map });
+		}
+	} catch (e) {}
+}
+
+async function takeWindowPreviousState(windowId) {
+	let previous = windowPreviousState.get(windowId);
+	windowPreviousState.delete(windowId);
+	try {
+		if (browser.storage?.session) {
+			const stored = await browser.storage.session.get({ [WINDOW_STATE_KEY]: {} });
+			const map = stored[WINDOW_STATE_KEY] || {};
+			if (!previous && map[String(windowId)]) {
+				previous = map[String(windowId)];
+			}
+			delete map[String(windowId)];
+			await browser.storage.session.set({ [WINDOW_STATE_KEY]: map });
+		}
+	} catch (e) {}
+	return previous || "normal";
+}
 
 // Message handler
 browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -421,12 +479,11 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 					if (message.fullscreen) {
 						const current = await browser.windows.get(windowId);
 						if (current.state !== "fullscreen") {
-							windowPreviousState.set(windowId, current.state);
+							await saveWindowPreviousState(windowId, current.state);
 							await browser.windows.update(windowId, { state: "fullscreen" });
 						}
 					} else {
-						const previous = windowPreviousState.get(windowId) || "normal";
-						windowPreviousState.delete(windowId);
+						const previous = await takeWindowPreviousState(windowId);
 						await browser.windows.update(windowId, { state: previous });
 					}
 					return { success: true };
@@ -446,7 +503,9 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 		}
 	};
 
-	handleAsync().then(sendResponse);
+	handleAsync()
+		.then(sendResponse)
+		.catch((error) => sendResponse({ error: error?.message || String(error) }));
 	return true; // Keep the message channel open for async response
 });
 

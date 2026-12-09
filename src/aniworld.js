@@ -440,6 +440,9 @@
 
 	function ensureIframePermissions(iframe) {
 		if (!iframe) return;
+		if (iframe.hasAttribute("allowfullscreen")) {
+			iframe.removeAttribute("allowfullscreen");
+		}
 		if (iframe.getAttribute("allow") !== "autoplay; fullscreen") {
 			iframe.setAttribute("allow", "autoplay; fullscreen");
 		}
