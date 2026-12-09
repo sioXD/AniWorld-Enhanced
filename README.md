@@ -51,6 +51,7 @@ Key features and improvements built on top of the original [AniWorld AP](https:/
 - **Speed Control** - Adjust playback speed (0.25× to 5×) via -/+ buttons, click center to reset to 1×
 - **Speed Control Settings** - Toggle speed buttons on/off (+ Remember speed across episodes)
 - **Next Episode** - Switches to the next episode in place, starts playback automatically and stays in fullscreen (muted fallback until the first interaction); also triggerable manually with the next-episode button in the player
+- **Ending Countdown** - When an ending starts, the Skip Ending box smoothly expands upward after a short delay with a 10-second countdown timer (including pause sync, instant jump, and cancel) that automatically switches to the next episode
 - **Always Show Skip Button** - Skip 90s if no OP/ED is playing
 - **Version** and the **update date** are now shown
 
@@ -62,7 +63,6 @@ Key features and improvements built on top of the original [AniWorld AP](https:/
 
 ## TODOs
 
-- when the Ending starts, a timer counts down and then changes to the next episode
 - Chrome publishing (Manifest V2 -> V3)
 - (maybe) Automatic sync with `MyAnimeList (MAL)` or `AniList (AL)`
 

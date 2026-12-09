@@ -21,6 +21,7 @@ var DEFAULT_SETTINGS = {
 	persistentSpeed: true,
 	skipOffset: -5,
 	nextEpisode: true,
+	endingCountdown: true,
 	showNextEpisodeButton: true,
 	markerColorOp: "#FF00FB",
 	markerColorEd: "#22C55E",

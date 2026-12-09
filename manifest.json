@@ -1,7 +1,7 @@
 {
 	"manifest_version": 2,
 	"name": "AniWorld Enhanced",
-	"version": "1.9.4",
+	"version": "1.9.5",
 	"description": "Skip anime openings and endings on AniWorld using AniSkip - With speed control, next-episode button and auto-play",
 	"author": "Simon",
 	"homepage_url": "https://github.com/sioXD/AniWorld-Enhanced",

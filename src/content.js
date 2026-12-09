@@ -113,6 +113,8 @@
 		console.log("VOE AniSkip: Content script running on", window.location.href);
 
 		const SKIP_PEEK_DURATION_MS = 6000;
+		const ENDING_COUNTDOWN_DELAY_MS = 2000;
+		const ENDING_COUNTDOWN_DURATION_MS = 10000;
 
 		let state = {
 			player: null,
@@ -139,6 +141,17 @@
 			skipPeekActive: false,
 			skipPeekTimer: null,
 			skipButtonHovered: false,
+			endingCountdown: {
+				segmentId: null,
+				pending: false,
+				active: false,
+				delayRemainingMs: 0,
+				remainingMs: ENDING_COUNTDOWN_DURATION_MS,
+				lastFrameTime: 0,
+				lastDisplayedSec: null,
+				rafId: null,
+				dismissedSegments: new Set(),
+			},
 			pendingSkipConfirm: null,
 			skipConfirmTimeout: null,
 			initialized: false,
@@ -154,6 +167,8 @@
 				typeRecap: "Recap",
 				skipButtonText: "Skip",
 				nextEpisodeButton: "Next episode",
+				endingCountdownLabel: "Next episode in",
+				endingCountdownGo: "Play next episode now",
 				panelInitializing: "Initializing...",
 				panelAnime: "Anime:",
 				panelSeason: "Season:",
@@ -212,6 +227,8 @@
 				typeRecap: "Zusammenfassung",
 				skipButtonText: "Skip",
 				nextEpisodeButton: "Nächste Folge",
+				endingCountdownLabel: "Nächste Folge in",
+				endingCountdownGo: "Jetzt zur nächsten Folge",
 				panelInitializing: "Initialisierung...",
 				panelAnime: "Anime:",
 				panelSeason: "Staffel:",
@@ -627,6 +644,12 @@
 			if (state.ui.syncWithPlayerControls) {
 				state.ui.syncWithPlayerControls();
 			}
+
+			if (!state.nextEpisodeAvailable) {
+				stopEndingCountdown(false);
+			} else if (state.initialized && state.player) {
+				checkSkipSegments();
+			}
 		}
 
 		// Cursor auto-hiding on inactivity in the video frame
@@ -695,8 +718,27 @@
 
 			container.innerHTML = `
       <div id="aniskip-skip-button" class="aniskip-button aniskip-hidden">
-        <span class="aniskip-skip-text" data-i18n="skipButtonText">Skip</span>
-        <span class="aniskip-skip-type"></span>
+        <div id="aniskip-ending-countdown" class="aniskip-ending-countdown" aria-live="polite">
+          <div class="aniskip-ending-countdown-inner">
+            <div class="aniskip-ending-countdown-content">
+              <div class="aniskip-ending-countdown-top">
+                <div class="aniskip-ending-countdown-info" id="aniskip-ending-countdown-go" role="button" tabindex="0" title="Play next episode now" data-i18n-title="endingCountdownGo">
+                  <span class="aniskip-ending-countdown-dot" aria-hidden="true"></span>
+                  <span class="aniskip-ending-countdown-label" data-i18n="endingCountdownLabel">Next episode in</span>
+                  <span class="aniskip-ending-countdown-sec" id="aniskip-ending-countdown-sec">10s</span>
+                </div>
+                <button id="aniskip-ending-countdown-cancel" class="aniskip-ending-countdown-cancel" type="button" title="Cancel" data-i18n-title="panelCancel" aria-label="Cancel">×</button>
+              </div>
+              <div class="aniskip-ending-countdown-bar" aria-hidden="true">
+                <div class="aniskip-ending-countdown-bar-fill" id="aniskip-ending-countdown-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="aniskip-skip-main">
+          <span class="aniskip-skip-text" data-i18n="skipButtonText">Skip</span>
+          <span class="aniskip-skip-type"></span>
+        </div>
         <span id="aniskip-skip-confirm" class="aniskip-skip-confirm aniskip-hidden">
           <button id="aniskip-confirm-yes" class="aniskip-confirm-btn" title="Save" data-i18n-title="skipConfirmYes">&#10003;</button>
           <span class="aniskip-skip-confirm-text"></span>
@@ -852,8 +894,10 @@
 				}
 
 				if (shouldHide) {
+					const keepSkipVisible =
+						state.skipPeekActive || state.endingCountdown.pending || state.endingCountdown.active;
 					toggleBtn.classList.add("aniskip-controls-hidden");
-					skipBtn.classList.toggle("aniskip-controls-hidden", !state.skipPeekActive);
+					skipBtn.classList.toggle("aniskip-controls-hidden", !keepSkipVisible);
 					if (speedControl && !speedMounted) speedControl.classList.add("aniskip-controls-hidden");
 					hideCursor();
 				} else {
@@ -923,6 +967,25 @@
 					state.skipPeekActive = false;
 					state.ui.syncWithPlayerControls?.();
 				}
+			});
+			container.querySelector("#aniskip-ending-countdown").addEventListener("click", (e) => {
+				e.stopPropagation();
+			});
+			const endingCountdownGo = container.querySelector("#aniskip-ending-countdown-go");
+			endingCountdownGo.addEventListener("click", (e) => {
+				e.stopPropagation();
+				triggerEndingNextEpisode();
+			});
+			endingCountdownGo.addEventListener("keydown", (e) => {
+				if (e.key === "Enter" || e.key === " ") {
+					e.preventDefault();
+					e.stopPropagation();
+					triggerEndingNextEpisode();
+				}
+			});
+			container.querySelector("#aniskip-ending-countdown-cancel").addEventListener("click", (e) => {
+				e.stopPropagation();
+				cancelEndingCountdown();
 			});
 			container.querySelector("#aniskip-confirm-yes").addEventListener("click", (e) => {
 				e.stopPropagation();
@@ -1466,6 +1529,143 @@
 			state.ui.syncWithPlayerControls?.();
 		}
 
+		function isEndingSegment(segment) {
+			return Boolean(segment && (segment.skipType === "ed" || segment.skipType === "mixed-ed"));
+		}
+
+		function canRunEndingCountdown(segment) {
+			if (!isEndingSegment(segment)) return false;
+			if (state.settings.nextEpisode === false) return false;
+			if (state.settings.endingCountdown === false) return false;
+			if (state.settings.autoSkipEd) return false;
+			if (!state.nextEpisodeAvailable) return false;
+			if (state.skippedSegments.has(segment.skipId)) return false;
+			if (state.endingCountdown.dismissedSegments.has(segment.skipId)) return false;
+			return true;
+		}
+
+		function updateEndingCountdownDisplay(sec, progress) {
+			const skipButton = state.ui.skipButton;
+			if (!skipButton) return;
+			const secEl = skipButton.querySelector("#aniskip-ending-countdown-sec");
+			const barFill = skipButton.querySelector("#aniskip-ending-countdown-bar-fill");
+			if (barFill) {
+				barFill.style.transform = `scaleX(${Math.max(0, Math.min(1, progress))})`;
+			}
+			if (secEl && state.endingCountdown.lastDisplayedSec !== sec) {
+				const shouldTick = state.endingCountdown.lastDisplayedSec !== null;
+				state.endingCountdown.lastDisplayedSec = sec;
+				secEl.textContent = `${sec}s`;
+				if (shouldTick) {
+					secEl.classList.remove("aniskip-tick");
+					void secEl.offsetWidth;
+					secEl.classList.add("aniskip-tick");
+				}
+			}
+		}
+
+		function stopEndingCountdown(dismiss = false) {
+			const cd = state.endingCountdown;
+			if (dismiss && cd.segmentId !== null) {
+				cd.dismissedSegments.add(cd.segmentId);
+			}
+			if (cd.rafId !== null) {
+				cancelAnimationFrame(cd.rafId);
+				cd.rafId = null;
+			}
+			const wasVisible = cd.pending || cd.active;
+			cd.segmentId = null;
+			cd.pending = false;
+			cd.active = false;
+			cd.delayRemainingMs = 0;
+			cd.remainingMs = ENDING_COUNTDOWN_DURATION_MS;
+			cd.lastFrameTime = 0;
+			cd.lastDisplayedSec = null;
+
+			const skipButton = state.ui.skipButton;
+			if (skipButton) {
+				skipButton.classList.remove("aniskip-countdown-active", "aniskip-countdown-paused");
+			}
+			if (wasVisible) {
+				state.ui.syncWithPlayerControls?.();
+			}
+		}
+
+		function cancelEndingCountdown() {
+			stopEndingCountdown(true);
+		}
+
+		function triggerEndingNextEpisode() {
+			const segmentId = state.endingCountdown.segmentId;
+			if (segmentId !== null) {
+				state.skippedSegments.add(segmentId);
+			}
+			stopEndingCountdown(false);
+			clearSkipPeek();
+			markCurrentEpisodeAsSeen();
+			requestNextEpisode(true);
+		}
+
+		function tickEndingCountdown(now) {
+			const cd = state.endingCountdown;
+			if (isUnloading || (!cd.pending && !cd.active)) {
+				cd.rafId = null;
+				return;
+			}
+
+			const dt = cd.lastFrameTime > 0 ? Math.min(Math.max(0, now - cd.lastFrameTime), 250) : 0;
+			cd.lastFrameTime = now;
+
+			const playing = isPlaybackActive();
+			const skipButton = state.ui.skipButton;
+			if (skipButton) {
+				skipButton.classList.toggle("aniskip-countdown-paused", cd.active && !playing);
+			}
+
+			if (playing) {
+				if (cd.pending) {
+					cd.delayRemainingMs -= dt;
+					if (cd.delayRemainingMs <= 0) {
+						cd.pending = false;
+						cd.active = true;
+						cd.remainingMs = ENDING_COUNTDOWN_DURATION_MS;
+						cd.lastDisplayedSec = null;
+						updateEndingCountdownDisplay(Math.ceil(ENDING_COUNTDOWN_DURATION_MS / 1000), 1);
+						if (skipButton) {
+							void skipButton.offsetHeight;
+							skipButton.classList.add("aniskip-countdown-active");
+						}
+						state.ui.syncWithPlayerControls?.();
+					}
+				} else if (cd.active) {
+					cd.remainingMs = Math.max(0, cd.remainingMs - dt);
+					const sec = Math.max(0, Math.ceil(cd.remainingMs / 1000));
+					updateEndingCountdownDisplay(sec, cd.remainingMs / ENDING_COUNTDOWN_DURATION_MS);
+					if (cd.remainingMs <= 0) {
+						triggerEndingNextEpisode();
+						return;
+					}
+				}
+			}
+
+			cd.rafId = requestAnimationFrame(tickEndingCountdown);
+		}
+
+		function startEndingCountdown(segmentId) {
+			const cd = state.endingCountdown;
+			if ((cd.pending || cd.active) && cd.segmentId === segmentId) return;
+			stopEndingCountdown(false);
+			cd.segmentId = segmentId;
+			cd.pending = true;
+			cd.active = false;
+			cd.delayRemainingMs = ENDING_COUNTDOWN_DELAY_MS;
+			cd.remainingMs = ENDING_COUNTDOWN_DURATION_MS;
+			cd.lastFrameTime = performance.now();
+			cd.lastDisplayedSec = null;
+			state.ui.syncWithPlayerControls?.();
+			cd.rafId = requestAnimationFrame(tickEndingCountdown);
+		}
+
 		function checkSkipSegments() {
 			if (!state.player) return;
 			if (state.ui.skipButton && state.ui.skipButton.classList.contains("aniskip-confirm-mode")) return;
@@ -1487,6 +1687,7 @@
 							state.skippedSegments.add(segmentId);
 							state.activeSegmentId = null;
 							clearSkipPeek();
+							stopEndingCountdown(false);
 
 							// Skip to end of segment
 							seekPlayer(endTime + state.settings.skipOffset);
@@ -1508,6 +1709,11 @@
 							if (enteredSegment) {
 								triggerSkipPeek();
 							}
+							if (canRunEndingCountdown(segment)) {
+								startEndingCountdown(segmentId);
+							} else {
+								stopEndingCountdown(false);
+							}
 							return;
 						}
 					}
@@ -1518,6 +1724,7 @@
 				state.activeSegmentId = null;
 				clearSkipPeek();
 			}
+			stopEndingCountdown(false);
 
 			if (state.settings.showButtons && state.settings.alwaysShowButton) {
 				const skipButton = state.ui.skipButton;
@@ -1573,6 +1780,7 @@
 				state.skippedSegments.add(skipId);
 				state.activeSegmentId = null;
 				clearSkipPeek();
+				stopEndingCountdown(false);
 
 				// Skip to end of segment
 				seekPlayer(endTime + state.settings.skipOffset);
@@ -1607,6 +1815,8 @@
 			textEl.classList.remove("aniskip-hidden");
 			setSkipConfirmBtns(false);
 
+			stopEndingCountdown(false);
+			skipButton.querySelector(".aniskip-skip-main").classList.add("aniskip-hidden");
 			skipButton.querySelector(".aniskip-skip-text").classList.add("aniskip-hidden");
 			skipButton.querySelector(".aniskip-skip-type").classList.add("aniskip-hidden");
 			confirm.classList.remove("aniskip-hidden");
@@ -1693,6 +1903,7 @@
 			}
 			const confirm = skipButton.querySelector(".aniskip-skip-confirm");
 			const textEl = skipButton.querySelector(".aniskip-skip-confirm-text");
+			skipButton.querySelector(".aniskip-skip-main").classList.remove("aniskip-hidden");
 			skipButton.querySelector(".aniskip-skip-text").classList.remove("aniskip-hidden");
 			skipButton.querySelector(".aniskip-skip-type").classList.remove("aniskip-hidden");
 			setSkipConfirmBtns(true);
@@ -2413,6 +2624,14 @@
 				// Update skip button visibility
 				const skipButton = document.getElementById("aniskip-skip-button");
 				if (skipButton) {
+					if (
+						!message.settings.showButtons ||
+						message.settings.nextEpisode === false ||
+						message.settings.endingCountdown === false ||
+						message.settings.autoSkipEd
+					) {
+						stopEndingCountdown(false);
+					}
 					if (!message.settings.showButtons) {
 						state.activeSegmentId = null;
 						clearSkipPeek();

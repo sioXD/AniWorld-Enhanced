@@ -131,6 +131,18 @@ export const SETTINGS_GROUPS: SettingGroup[] = [
 				},
 			},
 			{
+				key: "endingCountdown",
+				tab: "General",
+				tabDe: "Allgemein",
+				defaultLabel: "on",
+				defaultState: "on",
+				label: { en: "Ending Countdown", de: "Outro-Countdown" },
+				description: {
+					en: "Briefly after an ending segment starts, smoothly expands the Skip Ending box upward with a 10-second countdown timer (pauses with the video, click to jump immediately or × to cancel) and then advances to the next episode. Depends on Next Episode & Autoplay.",
+					de: "Vergrößert kurz nach Beginn des Outros die Skip-Ending-Box sanft nach oben mit einem 10-Sekunden-Countdown (pausiert mit dem Video, Klick springt sofort weiter, × bricht ab) und wechselt anschließend automatisch zur nächsten Folge. Benötigt Nächste Folge & Autoplay.",
+				},
+			},
+			{
 				key: "showNextEpisodeButton",
 				tab: "General",
 				tabDe: "Allgemein",

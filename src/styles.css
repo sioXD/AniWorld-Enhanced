@@ -349,21 +349,30 @@
 	right: 20px;
 	min-width: 128px;
 	width: auto;
-	height: 50px;
+	min-height: 50px;
+	height: auto;
 	background: var(--aniskip-bg-glass);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
 	color: white;
-	padding: 8px 14px;
+	padding: 0;
 	border-radius: 10px;
 	border: 1px solid var(--aniskip-border-subtle);
 	cursor: pointer;
 	display: flex;
-	align-items: center;
+	flex-direction: column;
+	align-items: stretch;
 	justify-content: center;
-	gap: 8px;
 	white-space: nowrap;
-	transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+	overflow: hidden;
+	transition:
+		bottom 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+		opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+		visibility 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+		border-color 0.3s ease,
+		box-shadow 0.3s ease,
+		border-radius 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+		background 0.2s ease;
 	z-index: 101;
 	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 	font-family: inherit;
@@ -387,6 +396,208 @@
 	opacity: 0;
 	visibility: hidden;
 	pointer-events: none;
+}
+
+.aniskip-skip-main {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 48px;
+	padding: 8px 14px;
+	transition: background 0.2s ease;
+}
+
+#aniskip-skip-button.aniskip-countdown-active {
+	border-radius: 12px;
+	border-color: var(--aniskip-border-glow);
+	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 20px var(--aniskip-accent-glow);
+}
+
+#aniskip-skip-button.aniskip-countdown-active .aniskip-skip-main:hover {
+	background: rgba(255, 255, 255, 0.06);
+}
+
+/* Ending next-episode countdown (smoothly expands above the Skip Ending row) */
+.aniskip-ending-countdown {
+	display: grid;
+	grid-template-rows: 0fr;
+	max-width: 128px;
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		grid-template-rows 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+		max-width 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+		opacity 0.2s ease;
+}
+
+#aniskip-skip-button.aniskip-countdown-active .aniskip-ending-countdown {
+	grid-template-rows: 1fr;
+	max-width: 280px;
+	opacity: 1;
+	pointer-events: auto;
+	transition:
+		grid-template-rows 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+		max-width 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+		opacity 0.3s ease 0.08s;
+}
+
+.aniskip-ending-countdown-inner {
+	overflow: hidden;
+	min-height: 0;
+}
+
+.aniskip-ending-countdown-content {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	border-bottom: 1px solid var(--aniskip-border-subtle);
+	transform: translateY(-6px);
+	transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#aniskip-skip-button.aniskip-countdown-active .aniskip-ending-countdown-content {
+	transform: translateY(0);
+}
+
+.aniskip-ending-countdown-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 8px 8px 8px 12px;
+}
+
+.aniskip-ending-countdown-info {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 6px 3px 2px;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: background 0.18s ease;
+}
+
+.aniskip-ending-countdown-info:hover {
+	background: rgba(255, 255, 255, 0.08);
+}
+
+.aniskip-ending-countdown-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	flex-shrink: 0;
+	background: linear-gradient(135deg, var(--aniskip-accent-primary), var(--aniskip-accent-secondary));
+	box-shadow: 0 0 8px var(--aniskip-accent-glow);
+	animation: aniskipCountdownPulse 1s ease-in-out infinite;
+}
+
+#aniskip-skip-button.aniskip-countdown-paused .aniskip-ending-countdown-dot {
+	animation: none;
+	opacity: 0.45;
+	box-shadow: none;
+}
+
+.aniskip-ending-countdown-label {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--aniskip-text-secondary);
+	letter-spacing: 0.15px;
+}
+
+.aniskip-ending-countdown-sec {
+	display: inline-block;
+	min-width: 24px;
+	text-align: right;
+	font-size: 12px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--aniskip-text-primary);
+}
+
+.aniskip-ending-countdown-sec.aniskip-tick {
+	animation: aniskipCountdownTick 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aniskip-ending-countdown-cancel {
+	flex-shrink: 0;
+	width: 22px;
+	height: 22px;
+	border: none;
+	border-radius: 6px;
+	background: rgba(255, 255, 255, 0.08);
+	color: var(--aniskip-text-secondary);
+	font-size: 15px;
+	line-height: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	padding: 0;
+	transition:
+		background 0.18s ease,
+		color 0.18s ease,
+		transform 0.15s ease;
+}
+
+.aniskip-ending-countdown-cancel:hover {
+	background: rgba(255, 255, 255, 0.18);
+	color: var(--aniskip-text-primary);
+}
+
+.aniskip-ending-countdown-cancel:active {
+	transform: scale(0.92);
+}
+
+.aniskip-ending-countdown-bar {
+	width: 100%;
+	height: 3px;
+	background: rgba(255, 255, 255, 0.1);
+	overflow: hidden;
+}
+
+.aniskip-ending-countdown-bar-fill {
+	width: 100%;
+	height: 100%;
+	background: linear-gradient(90deg, var(--aniskip-accent-primary), var(--aniskip-accent-secondary));
+	transform-origin: left center;
+	transform: scaleX(1);
+	will-change: transform;
+}
+
+@keyframes aniskipCountdownPulse {
+	0%,
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+	50% {
+		opacity: 0.45;
+		transform: scale(0.82);
+	}
+}
+
+@keyframes aniskipCountdownTick {
+	0% {
+		transform: scale(1.22);
+		color: var(--aniskip-accent-primary);
+	}
+	100% {
+		transform: scale(1);
+		color: var(--aniskip-text-primary);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#aniskip-skip-button,
+	.aniskip-ending-countdown,
+	.aniskip-ending-countdown-content {
+		transition-duration: 0.01ms !important;
+	}
+	.aniskip-ending-countdown-dot,
+	.aniskip-ending-countdown-sec.aniskip-tick {
+		animation: none !important;
+	}
 }
 
 .aniskip-skip-text {
@@ -417,6 +628,7 @@
 /* Skip confirm UI (shown after a manual skip) */
 #aniskip-skip-button.aniskip-confirm-mode {
 	width: 128px;
+	min-height: 50px;
 	height: 50px;
 	cursor: default;
 	flex-direction: column;
