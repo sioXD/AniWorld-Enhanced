@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title data-i18n="settingsTitle">AniWorld AP [fork] Settings</title>
+		<title data-i18n="settingsTitle">AniWorld Enhanced Settings</title>
 		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -216,31 +216,24 @@
 				font-size: 17px;
 				font-weight: 600;
 				margin-bottom: 2px;
+				white-space: nowrap;
 			}
 
 			.header-text h1 .brand-world {
 				color: var(--accent-primary);
 			}
 
-			.header-text h1 .brand-ap {
-				color: var(--text-secondary);
-				font-weight: 400;
-				font-size: 14px;
-				margin-left: 4px;
-			}
-
-			.header-text h1 .brand-fork {
+			.header-text h1 .brand-enhanced {
 				background: linear-gradient(100deg, #9fa8f8 0%, #b7f897 100%);
 				-webkit-background-clip: text;
 				background-clip: text;
 				-webkit-text-fill-color: transparent;
-
-				font-weight: 400;
+				font-weight: 500;
 				font-size: 14px;
-				margin-left: 4px;
+				margin-left: 3px;
 			}
 
-			body[data-theme="classic"] .header-text h1 .brand-fork {
+			body[data-theme="classic"] .header-text h1 .brand-enhanced {
 				background: linear-gradient(100deg, #ff6b96 0%, #c084fc 100%);
 				-webkit-background-clip: text;
 				background-clip: text;
@@ -1340,18 +1333,15 @@
 		<div class="header">
 			<div class="logo-container">
 				<div class="logo-ring"></div>
-				<div class="logo-icon">AP</div>
+				<div class="logo-icon">AE</div>
 			</div>
 			<div class="header-text">
-				<h1>
-					Ani<span class="brand-world">World</span><span class="brand-ap">AP </span>
-					<span class="brand-fork">[fork]</span>
-				</h1>
+				<h1>Ani<span class="brand-world">World</span> <span class="brand-enhanced">Enhanced</span></h1>
 				<div class="tagline" data-i18n="tagline">Skip Intros & Outros</div>
 			</div>
 			<a
 				class="header-link"
-				href="https://github.com/sioXD/Aniworld-AP"
+				href="https://github.com/sioXD/AniWorld-Enhanced"
 				target="_blank"
 				rel="noopener"
 				title="GitHub"

@@ -17,7 +17,7 @@ import { docUrl } from "../../../data/site";
 
 ## Das VOE-Player-Overlay
 
-Sobald du auf `aniworld.to` eine Folge über den Hoster **VOE** abspielst, injiziert AniWorld AP alle Bedienelemente direkt in den Player-Container. Sie blenden sich synchron mit den JWPlayer-Steuerelementen aus und bleiben im Vollbildmodus sichtbar.
+Sobald du auf `aniworld.to` eine Folge über den Hoster **VOE** abspielst, injiziert AniWorld Enhanced alle Bedienelemente direkt in den Player-Container. Sie blenden sich synchron mit den JWPlayer-Steuerelementen aus und bleiben im Vollbildmodus sichtbar.
 
 <OverlayShowcase lang="de" />
 
@@ -68,7 +68,7 @@ Direkt über dem Skip-Button liegt der Geschwindigkeitsregler:
 
 ### Nahtloser In-Page-Episodenwechsel
 
-Wenn eine Folge endet — oder du auf den **Nächste-Folge-Button** neben dem Zahnrad in der JWPlayer-Leiste klickst — wechselt AniWorld AP **ohne vollständigen Seiten-Reload**:
+Wenn eine Folge endet — oder du auf den **Nächste-Folge-Button** neben dem Zahnrad in der JWPlayer-Leiste klickst — wechselt AniWorld Enhanced **ohne vollständigen Seiten-Reload**:
 
 <Steps>
 	<ol>
@@ -79,7 +79,7 @@ Wenn eine Folge endet — oder du auf den **Nächste-Folge-Button** neben dem Za
 			<strong>Aktualisierung ohne Reload:</strong> Breadcrumbs, Titel, Beschreibung, Sprach-/Hoster-Auswahl, Staffel-/Episodenliste und Browser-URL werden per <code>history.pushState</code> aktualisiert, während <code>.player-wrap</code> und <code>#player-iframe</code> erhalten bleiben.
 		</li>
 		<li>
-			<strong>Staffelübergänge:</strong> Am Ende einer Staffel (z. B. <code>S01E24</code>) springt AniWorld AP direkt zu <code>S02E01</code> — Film-/Special-Staffeln (<code>staffel-0</code>) und noch nicht erschienene <code>.upcoming</code>-Folgen werden übersprungen.
+			<strong>Staffelübergänge:</strong> Am Ende einer Staffel (z. B. <code>S01E24</code>) springt AniWorld Enhanced direkt zu <code>S02E01</code> — Film-/Special-Staffeln (<code>staffel-0</code>) und noch nicht erschienene <code>.upcoming</code>-Folgen werden übersprungen.
 		</li>
 		<li>
 			<strong>Autoplay mit Ton (inkl. sicherem Fallback):</strong> Weil der Player-Frame sich selbst im selben Kontext navigiert, bleibt die User-Activation erhalten und das Video startet direkt mit Ton. Blockiert der Browser Audio dennoch, startet die Folge stumm mit Hinweis — ein Klick oder Tastendruck schaltet den Ton sofort frei.
@@ -89,12 +89,12 @@ Wenn eine Folge endet — oder du auf den **Nächste-Folge-Button** neben dem Za
 
 ### Fullscreen in Firefox & Zen Browser
 
-Normaler Iframe-Fullscreen wird von Firefox sofort beendet, sobald der Player zur nächsten Folge navigiert. AniWorld AP fängt deshalb den JWPlayer-Fullscreen-Button sowie die Taste <Kbd>F</Kbd> ab und aktiviert **echten DOM-Fullscreen auf dem äußeren `.player-wrap`-Container**:
+Normaler Iframe-Fullscreen wird von Firefox sofort beendet, sobald der Player zur nächsten Folge navigiert. AniWorld Enhanced fängt deshalb den JWPlayer-Fullscreen-Button sowie die Taste <Kbd>F</Kbd> ab und aktiviert **echten DOM-Fullscreen auf dem äußeren `.player-wrap`-Container**:
 
 - **Überlebt Episodenwechsel:** Da die äußere `aniworld.to`-Seite und `.player-wrap` beim In-Page-Wechsel im DOM bleiben, läuft der Vollbildmodus nahtlos über mehrere Folgen hinweg weiter.
 - **Optimiert für Zen Browser:** Anders als Fenster-Fullscreen (`F11`) blendet echter DOM-Fullscreen in **Zen Browser** sowohl die vertikale Sidebar als auch die Topbar komplett aus — ganz ohne Compact-Mode-Workaround.
 - **Auto-Cursor-Hide:** Nach 2 Sekunden ohne Mausbewegung wird der Mauszeiger im Vollbild automatisch ausgeblendet.
-- **Automatischer Fallback:** Falls doch einmal ein Hard-Reload nötig ist (noch keine User-Geste vorhanden), weicht AniWorld AP automatisch auf Fenster-Fullscreen aus.
+- **Automatischer Fallback:** Falls doch einmal ein Hard-Reload nötig ist (noch keine User-Geste vorhanden), weicht AniWorld Enhanced automatisch auf Fenster-Fullscreen aus.
 
 ## Tastenkürzel
 
@@ -111,7 +111,7 @@ Normaler Iframe-Fullscreen wird von Firefox sofort beendet, sobald der Player zu
 ## Sprachspeicher & Gesehen-Status
 
 - **Sprachspeicher:** Deine auf `aniworld.to` gewählte Audio-/Untertitelspur (`de` Deutsch, `ja+de` GerSub, `ja+en` EngSub) wird lokal gespeichert (`preferredLanguage`) und bei künftigen Episoden sowie In-Page-Wechseln automatisch angewendet.
-- **Als gesehen markieren:** Wenn du bei `aniworld.to` eingeloggt bist, meldet AniWorld AP gesehene Folgen nach 2 Minuten sowie beim Folgenende per `POST /api/episodes/watched` zurück.
+- **Als gesehen markieren:** Wenn du bei `aniworld.to` eingeloggt bist, meldet AniWorld Enhanced gesehene Folgen nach 2 Minuten sowie beim Folgenende per `POST /api/episodes/watched` zurück.
 
 ## Fehlerbehebung
 

@@ -4,15 +4,14 @@ const manifestUrl = new URL("../../../manifest.json", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(manifestUrl, "utf8"));
 
 export const SITE = {
-	name: "AniWorld AP",
-	tag: "fork",
+	name: "AniWorld Enhanced",
 	version: manifest.version as string,
 	minFirefoxVersion: (manifest.browser_specific_settings?.gecko?.strict_min_version as string) || "142.0",
-	repoUrl: "https://github.com/sioXD/Aniworld-AP",
-	releasesUrl: "https://github.com/sioXD/Aniworld-AP/releases",
-	latestReleaseUrl: "https://github.com/sioXD/Aniworld-AP/releases/latest",
-	issuesUrl: "https://github.com/sioXD/Aniworld-AP/issues",
-	amoUrl: "https://addons.mozilla.org/en-US/firefox/addon/aniworld-autoplay-fork/",
+	repoUrl: "https://github.com/sioXD/AniWorld-Enhanced",
+	releasesUrl: "https://github.com/sioXD/AniWorld-Enhanced/releases",
+	latestReleaseUrl: "https://github.com/sioXD/AniWorld-Enhanced/releases/latest",
+	issuesUrl: "https://github.com/sioXD/AniWorld-Enhanced/issues",
+	amoUrl: "https://addons.mozilla.org/en-US/firefox/addon/aniworld-enhanced/",
 	upstreamUrl: "https://github.com/Ziegel8171/Aniworld-AP",
 	aniskipUrl: "https://api.aniskip.com",
 } as const;

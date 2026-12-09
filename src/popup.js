@@ -1,9 +1,9 @@
-// Popup script for AniWorld AP settings
+// Popup script for AniWorld Enhanced settings
 
 // Translations object
 const translations = {
 	en: {
-		settingsTitle: "AniWorld AP [fork] Settings",
+		settingsTitle: "AniWorld Enhanced Settings",
 		tagline: "Skip Intros & Outros",
 		tabGeneral: "General",
 		tabStyles: "Styles",
@@ -61,7 +61,7 @@ const translations = {
 		colorPickerApply: "Apply",
 	},
 	de: {
-		settingsTitle: "AniWorld AP [fork] Einstellungen",
+		settingsTitle: "AniWorld Enhanced Einstellungen",
 		tagline: "Intros & Outros überspringen",
 		tabGeneral: "Allgemein",
 		tabStyles: "Design",
@@ -129,7 +129,7 @@ function applyTranslations(lang) {
 			element.textContent = t[key];
 		}
 	});
-	document.title = t.settingsTitle || "AniWorld AP [fork] Settings";
+	document.title = t.settingsTitle || "AniWorld Enhanced Settings";
 }
 
 // Every setting is an <input> or <select> inside a .setting-row, so the

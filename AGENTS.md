@@ -1,8 +1,8 @@
-# AniWorld AP — Agent Guide
+# AniWorld Enhanced — Agent Guide
 
 ## Project
 
-Firefox WebExtension (Manifest V2) that auto-skips anime openings/endings on aniworld.to using the AniSkip API. Fork of the original AniWorld AP with additional features.
+Firefox WebExtension (Manifest V2) that auto-skips anime openings/endings on aniworld.to using the AniSkip API, with seamless in-page autoplay, fullscreen persistence, and speed controls. Originally forked from `Ziegel8171/Aniworld-AP`.
 
 ## Key facts
 

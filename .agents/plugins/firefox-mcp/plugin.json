@@ -5,8 +5,8 @@
 	"homepage": "https://github.com/mozilla/firefox-mcp",
 	"repository": "https://github.com/mozilla/firefox-mcp",
 	"suggestedPrompts": [
-		"Load the AniWorld AP extension in Firefox and inspect the popup UI",
+		"Load the AniWorld Enhanced extension in Firefox and inspect the popup UI",
 		"Open aniworld.to in Firefox with the extension loaded and check console and network logs",
-		"Take a screenshot of the AniWorld AP popup in both classic and aniworld themes"
+		"Take a screenshot of the AniWorld Enhanced popup in both classic and aniworld themes"
 	]
 }

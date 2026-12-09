@@ -17,7 +17,7 @@ import { docUrl } from "../../../data/site";
 
 ## The VOE player overlay
 
-Whenever you watch an episode on `aniworld.to` through the **VOE** hoster, AniWorld AP injects its controls directly into the player wrapper so they fade with JWPlayer's own controls and stay visible in fullscreen.
+Whenever you watch an episode on `aniworld.to` through the **VOE** hoster, AniWorld Enhanced injects its controls directly into the player wrapper so they fade with JWPlayer's own controls and stay visible in fullscreen.
 
 <OverlayShowcase lang="en" />
 
@@ -68,7 +68,7 @@ The floating speed widget sits directly above the skip button:
 
 ### Seamless in-page episode switching
 
-When an episode finishes — or when you click the **Next Episode button** inside JWPlayer's control bar (next to the settings gear) — AniWorld AP switches episodes **without reloading the page**:
+When an episode finishes — or when you click the **Next Episode button** inside JWPlayer's control bar (next to the settings gear) — AniWorld Enhanced switches episodes **without reloading the page**:
 
 <Steps>
 	<ol>
@@ -79,22 +79,22 @@ When an episode finishes — or when you click the **Next Episode button** insid
 			<strong>Updates the AniWorld page in place:</strong> Breadcrumbs, title, episode description, language/hoster picker, season/episode lists, and browser URL update via <code>history.pushState</code> while leaving <code>.player-wrap</code> and <code>#player-iframe</code> mounted.
 		</li>
 		<li>
-			<strong>Cross-season support:</strong> At the last episode of a season (e.g. <code>S01E24</code>), AniWorld AP automatically continues to <code>S02E01</code> while skipping movie/special seasons (<code>staffel-0</code>) and unreleased <code>.upcoming</code> episodes.
+			<strong>Cross-season support:</strong> At the last episode of a season (e.g. <code>S01E24</code>), AniWorld Enhanced automatically continues to <code>S02E01</code> while skipping movie/special seasons (<code>staffel-0</code>) and unreleased <code>.upcoming</code> episodes.
 		</li>
 		<li>
-			<strong>Autoplay with sound (and safe fallback):</strong> Because the player frame navigates itself in place, Firefox keeps user activation so playback starts unmuted. If the browser blocks sound anyway, AniWorld AP starts muted and shows a pill hint — click anywhere or press any key to unmute.
+			<strong>Autoplay with sound (and safe fallback):</strong> Because the player frame navigates itself in place, Firefox keeps user activation so playback starts unmuted. If the browser blocks sound anyway, AniWorld Enhanced starts muted and shows a pill hint — click anywhere or press any key to unmute.
 		</li>
 	</ol>
 </Steps>
 
 ### Fullscreen in Firefox & Zen Browser
 
-Normal iframe fullscreen is dropped by Firefox the moment a player iframe loads the next episode. AniWorld AP intercepts the JWPlayer fullscreen button and the <Kbd>F</Kbd> key and enters **real DOM fullscreen on the outer `.player-wrap` container** instead:
+Normal iframe fullscreen is dropped by Firefox the moment a player iframe loads the next episode. AniWorld Enhanced intercepts the JWPlayer fullscreen button and the <Kbd>F</Kbd> key and enters **real DOM fullscreen on the outer `.player-wrap` container** instead:
 
 - **Survives episode switches:** Because the outer `aniworld.to` page and `.player-wrap` stay mounted during in-page switches, true DOM fullscreen stays active continuously across episodes.
 - **Zen Browser compatible:** Unlike window fullscreen (`F11`), real DOM fullscreen hides **both** Zen Browser's vertical sidebar and top toolbar completely — no Compact Mode workaround required.
 - **Auto-hiding cursor:** After 2 seconds without pointer movement in fullscreen, the mouse cursor hides automatically until you move it again.
-- **Automatic fallback:** If a full page reload is ever needed (no user gesture available yet), AniWorld AP falls back cleanly to browser-window fullscreen.
+- **Automatic fallback:** If a full page reload is ever needed (no user gesture available yet), AniWorld Enhanced falls back cleanly to browser-window fullscreen.
 
 ## Keyboard shortcuts
 
@@ -110,8 +110,8 @@ Normal iframe fullscreen is dropped by Firefox the moment a player iframe loads 
 
 ## Language memory & watched tracking
 
-- **Persistent language memory:** Whenever you choose an audio/subtitle track on `aniworld.to` (`de` German Dub, `ja+de` GerSub, or `ja+en` EngSub), AniWorld AP remembers it (`preferredLanguage`) and applies it automatically on future episodes and in-page switches.
-- **Watched status sync:** When you are signed in to `aniworld.to`, AniWorld AP mirrors AniWorld's 2-minute watched timer after in-page switches and marks episodes as watched when playback ends via `POST /api/episodes/watched`.
+- **Persistent language memory:** Whenever you choose an audio/subtitle track on `aniworld.to` (`de` German Dub, `ja+de` GerSub, or `ja+en` EngSub), AniWorld Enhanced remembers it (`preferredLanguage`) and applies it automatically on future episodes and in-page switches.
+- **Watched status sync:** When you are signed in to `aniworld.to`, AniWorld Enhanced mirrors AniWorld's 2-minute watched timer after in-page switches and marks episodes as watched when playback ends via `POST /api/episodes/watched`.
 
 ## Troubleshooting
 

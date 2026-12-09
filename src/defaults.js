@@ -1,4 +1,4 @@
-// Default settings for AniWorld AP — single source of truth.
+// Default settings for AniWorld Enhanced — single source of truth.
 //
 // Loaded before the other extension scripts:
 //   - manifest.json  → background.scripts / content_scripts (aniworld.js)

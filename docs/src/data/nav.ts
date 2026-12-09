@@ -96,7 +96,7 @@ export const UI_STRINGS: Record<
 		copyCode: "Copy",
 		copied: "Copied",
 		homeLabel: "Overview",
-		footerFork: "Fork of",
+		footerFork: "Originally forked from",
 		footerDisclaimer:
 			"Not affiliated with aniworld.to, VOE or AniSkip. Timestamps come from the AniSkip community database.",
 		footerDocs: "Documentation",
@@ -123,7 +123,7 @@ export const UI_STRINGS: Record<
 		copyCode: "Kopieren",
 		copied: "Kopiert",
 		homeLabel: "Übersicht",
-		footerFork: "Fork von",
+		footerFork: "Ursprünglich ein Fork von",
 		footerDisclaimer:
 			"Nicht verbunden mit aniworld.to, VOE oder AniSkip. Skip-Zeiten stammen aus der AniSkip-Community-Datenbank.",
 		footerDocs: "Dokumentation",

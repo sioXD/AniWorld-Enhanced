@@ -1,14 +1,14 @@
-# AniWorld AP Fork
+# AniWorld Enhanced
 
 <p align="center">
   <img src="docs/img/device-shot.png" alt="Device Shots">
 </p>
 
-A Firefox extension that auto-skips openings (OP) and endings (ED) on [aniworld.to](https://aniworld.to) using the [AniSkip](https://api.aniskip.com) API, plus the extra features listed below.
+A Firefox extension that auto-skips openings (OP) and endings (ED) on [aniworld.to](https://aniworld.to) using the [AniSkip](https://api.aniskip.com) API, with seamless in-page next-episode autoplay, Zen Browser & Firefox fullscreen support, speed control, and more. Originally forked from [Ziegel8171/Aniworld-AP](https://github.com/Ziegel8171/Aniworld-AP).
 
 > [!NOTE]
-> **Works on mobile too** — AniWorld AP runs in Firefox for Android just like on desktop. Install it from
-> [addons.mozilla.org](https://addons.mozilla.org/en-US/firefox/addon/aniworld-autoplay-fork/) on your phone: the overlay scales
+> **Works on mobile too** — AniWorld Enhanced runs in Firefox for Android just like on desktop. Install it from
+> [addons.mozilla.org](https://addons.mozilla.org/en-US/firefox/addon/aniworld-enhanced/) on your phone: the overlay scales
 > with the player, the settings popup is the same, and nothing needs to be configured differently.
 
 <p align="center">
@@ -25,13 +25,13 @@ A Firefox extension that auto-skips openings (OP) and endings (ED) on [aniworld.
 
 ### From Mozilla Add-ons
 
-[![add to Firefox](https://img.shields.io/amo/v/aniworld-autoplay-fork?label=add%20to%20Firefox&style=for-the-badge&logo=firefox)](https://addons.mozilla.org/en-US/firefox/addon/aniworld-autoplay-fork/)
+[![add to Firefox](https://img.shields.io/amo/v/aniworld-enhanced?label=add%20to%20Firefox&style=for-the-badge&logo=firefox)](https://addons.mozilla.org/en-US/firefox/addon/aniworld-enhanced/)
 
 Install the signed build from addons.mozilla.org. Updates are delivered automatically.
 
 ### From a release ZIP (temporary)
 
-1. Download the `.zip` from the [latest release](https://github.com/sioXD/Aniworld-AP/releases/latest) and extract it.
+1. Download the `.zip` from the [latest release](https://github.com/sioXD/AniWorld-Enhanced/releases/latest) and extract it.
 2. Open `about:debugging#/runtime/this-firefox` in Firefox.
 3. Click **Load Temporary Add-on…** and select the extracted `manifest.json`.
 
@@ -42,9 +42,9 @@ Temporary add-ons are removed when Firefox restarts. For a permanent install use
 - Firefox **142.0** or newer (desktop or Android).
 - The extension only activates inside the VOE player iframe on `aniworld.to` and needs network access to the AniSkip API.
 
-## Fork Changes
+## Highlights
 
-This fork adds the following features to enhance the viewing experience on AniWorld.to.
+Key features and improvements built on top of the original [AniWorld AP](https://github.com/Ziegel8171/Aniworld-AP) base:
 
 ### Added
 
@@ -61,11 +61,10 @@ This fork adds the following features to enhance the viewing experience on AniWo
 - **Info Toggle** - Info icon (top-right) replaces double-arrow, opens the AniSkip panel
 
 ## TODOs
-- when the Endings starts, a timer counts down and then changes to the next episode
-- Repo name change: Aniworld-AP --> Aniworld-AP [Fork]
-- Reade in Deutsch schreiben (vllt auch docs) (docs sind eh gerade ein bisschen unnötig)
-- Chrome publischen (Manifest V2 -> V3)
-- (vielleicht) Automatischer sync mit `MyAnimeList (MAL)` or `AniList (AL)`
+
+- when the Ending starts, a timer counts down and then changes to the next episode
+- Chrome publishing (Manifest V2 -> V3)
+- (maybe) Automatic sync with `MyAnimeList (MAL)` or `AniList (AL)`
 
 ## Development
 

@@ -3,7 +3,7 @@ import mdx from "@astrojs/mdx";
 
 export default defineConfig({
 	site: "https://sioxd.github.io",
-	base: "/Aniworld-AP",
+	base: "/AniWorld-Enhanced",
 	integrations: [mdx()],
 	markdown: {
 		shikiConfig: {

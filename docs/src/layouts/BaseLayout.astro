@@ -13,7 +13,7 @@ interface Props {
 }
 
 const { title, description, lang, currentSlug, isDocs = false } = Astro.props;
-const fullTitle = title.includes(SITE.name) ? title : `${title} — ${SITE.name} [${SITE.tag}]`;
+const fullTitle = title.includes(SITE.name) ? title : `${title} — ${SITE.name}`;
 ---
 
 <!doctype html>

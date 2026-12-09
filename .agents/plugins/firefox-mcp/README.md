@@ -1,6 +1,6 @@
 # Firefox MCP Workspace Plugin
 
-Integrates Mozilla's official [firefox-mcp](https://github.com/mozilla/firefox-mcp) (`@mozilla/firefox-mcp`) server into this workspace for testing and debugging the AniWorld AP Firefox WebExtension.
+Integrates Mozilla's official [firefox-mcp](https://github.com/mozilla/firefox-mcp) (`@mozilla/firefox-mcp`) server into this workspace for testing and debugging the AniWorld Enhanced Firefox WebExtension.
 
 ## Configuration
 
@@ -11,4 +11,4 @@ Integrates Mozilla's official [firefox-mcp](https://github.com/mozilla/firefox-m
 ## Requirements
 
 - Node.js `>= 20.19.0`
-- Local Firefox installation (`>= 100`, or `>= 142` for AniWorld AP's `strict_min_version`)
+- Local Firefox installation (`>= 100`, or `>= 142` for AniWorld Enhanced's `strict_min_version`)
