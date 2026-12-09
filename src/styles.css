@@ -409,13 +409,15 @@
 	transition: background 0.2s ease;
 }
 
-#aniskip-skip-button.aniskip-countdown-active {
+#aniskip-skip-button.aniskip-countdown-active,
+#aniskip-skip-button.aniskip-confirm-mode {
 	border-radius: 12px;
 	border-color: var(--aniskip-border-glow);
 	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 20px var(--aniskip-accent-glow);
 }
 
-#aniskip-skip-button.aniskip-countdown-active .aniskip-skip-main:hover {
+#aniskip-skip-button.aniskip-countdown-active .aniskip-skip-main:hover,
+#aniskip-skip-button.aniskip-confirm-mode .aniskip-skip-main:hover {
 	background: rgba(255, 255, 255, 0.06);
 }
 
@@ -592,7 +594,9 @@
 @media (prefers-reduced-motion: reduce) {
 	#aniskip-skip-button,
 	.aniskip-ending-countdown,
-	.aniskip-ending-countdown-content {
+	.aniskip-ending-countdown-content,
+	.aniskip-skip-confirm,
+	.aniskip-skip-confirm-content {
 		transition-duration: 0.01ms !important;
 	}
 	.aniskip-ending-countdown-dot,
@@ -626,34 +630,47 @@
 	text-transform: lowercase;
 }
 
-/* Skip confirm UI (shown after a manual 90s skip) */
-#aniskip-skip-button.aniskip-confirm-mode {
-	width: auto;
-	min-width: 204px;
-	min-height: 50px;
-	height: auto;
-	cursor: default;
-	flex-direction: column;
-	gap: 0;
-	padding: 0;
-	border-radius: 12px;
-	border-color: var(--aniskip-border-glow);
-	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 18px var(--aniskip-accent-glow);
-}
-
-#aniskip-skip-button.aniskip-confirm-mode:hover {
-	transform: none;
-	border-color: var(--aniskip-border-glow);
-	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 18px var(--aniskip-accent-glow);
-}
-
+/* Skip confirm drawer (expands smoothly above the Skip row, same grammar as ending countdown) */
 .aniskip-skip-confirm {
+	display: grid;
+	grid-template-rows: 0fr;
+	width: 0;
+	min-width: 100%;
+	opacity: 0;
+	pointer-events: none;
+	cursor: default;
+	transition:
+		grid-template-rows 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+		opacity 0.2s ease;
+}
+
+#aniskip-skip-button.aniskip-confirm-mode .aniskip-skip-confirm {
+	grid-template-rows: 1fr;
+	width: auto;
+	opacity: 1;
+	pointer-events: auto;
+	transition:
+		grid-template-rows 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+		opacity 0.3s ease 0.08s;
+}
+
+.aniskip-skip-confirm-inner {
+	overflow: hidden;
+	min-height: 0;
+}
+
+.aniskip-skip-confirm-content {
+	position: relative;
 	display: flex;
 	flex-direction: column;
-	align-items: stretch;
-	width: 100%;
-	position: relative;
-	animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+	min-width: max-content;
+	border-bottom: 1px solid var(--aniskip-border-subtle);
+	transform: translateY(-6px);
+	transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#aniskip-skip-button.aniskip-confirm-mode .aniskip-skip-confirm-content {
+	transform: translateY(0);
 }
 
 .aniskip-skip-confirm-header {
@@ -687,7 +704,7 @@
 }
 
 .aniskip-skip-confirm.aniskip-confirm-feedback .aniskip-skip-confirm-header {
-	padding: 14px 18px;
+	padding: 11px 16px;
 }
 
 .aniskip-confirm-btn {
