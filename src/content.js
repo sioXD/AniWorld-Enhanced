@@ -1828,7 +1828,7 @@
 			if (state.settings.showButtons && state.settings.alwaysShowButton) {
 				const skipButton = state.ui.skipButton;
 				if (skipButton) {
-					const skipAmount = 90 + (state.settings.skipOffset ?? DEFAULT_SETTINGS.skipOffset);
+					const skipAmount = getManualSkipDuration();
 					const typeEl = skipButton.querySelector(".aniskip-skip-type");
 					const expectedText = skipAmount + "s";
 					if (typeEl.textContent !== expectedText) {
@@ -1840,7 +1840,7 @@
 						typeEl.appendChild(unitSpan);
 					}
 					const duration = state.player.getDuration() || Infinity;
-					skipButton.dataset.endTime = Math.min(currentTime + 90, duration);
+					skipButton.dataset.endTime = Math.min(currentTime + skipAmount, duration);
 					skipButton.dataset.skipId = "skip-90";
 					skipButton.dataset.skipType = "manual-90";
 					skipButton.classList.remove("aniskip-hidden");
@@ -1848,6 +1848,11 @@
 			} else if (state.ui.skipButton && !confirmOpen) {
 				state.ui.skipButton.classList.add("aniskip-hidden");
 			}
+		}
+
+		function getManualSkipDuration() {
+			const value = Number(state.settings.manualSkipDuration);
+			return Number.isFinite(value) && value > 0 ? value : DEFAULT_SETTINGS.manualSkipDuration;
 		}
 
 		function showSkipButton(segment) {
@@ -1864,38 +1869,42 @@
 			const skipButton = state.ui.skipButton;
 
 			const skipStart = state.player ? state.player.getPosition() : 0;
-			let endTime = parseFloat(skipButton.dataset.endTime);
+			const endTime = parseFloat(skipButton.dataset.endTime);
 			const skipId = skipButton.dataset.skipId;
 			const skipType = skipButton.dataset.skipType;
+			const isManual = skipType === "manual-90";
 
-			if (skipType === "manual-90" && state.player) {
+			let targetTime = endTime;
+			if (isManual && state.player) {
 				const currentTime = state.player.getPosition();
 				const duration = state.player.getDuration() || Infinity;
-				endTime = Math.min(currentTime + 90, duration);
+				targetTime = Math.min(currentTime + getManualSkipDuration(), duration);
+			} else if (Number.isFinite(endTime)) {
+				targetTime = endTime + (state.settings.skipOffset ?? DEFAULT_SETTINGS.skipOffset);
 			}
 
-			if (endTime && state.player) {
+			if (targetTime && state.player) {
 				state.skippedSegments.add(skipId);
 				state.activeSegmentId = null;
 				clearSkipPeek();
 				stopEndingCountdown(false);
 
-				// Skip to end of segment
-				seekPlayer(endTime + state.settings.skipOffset);
+				// Skip to end of segment (or manual skip target)
+				seekPlayer(targetTime);
 
 				// If it's an ending, mark episode as seen
 				if (skipType === "ed" || skipType === "mixed-ed") {
 					markCurrentEpisodeAsSeen();
 				}
 
-				// Only ask to save for manual 90s skips; segments from AniSkip already exist
-				if (skipType === "manual-90") {
-					showSkipConfirm(skipStart, endTime + state.settings.skipOffset);
+				// Only ask to save for manual skips; segments from AniSkip already exist
+				if (isManual) {
+					showSkipConfirm(skipStart, targetTime);
 				} else if (skipButton.classList.contains("aniskip-confirm-mode")) {
 					state.pendingSkipConfirm = null;
 					hideSkipConfirm();
 				}
-				console.log("VOE AniSkip: Skipped to", endTime);
+				console.log("VOE AniSkip: Skipped to", targetTime);
 			}
 		}
 

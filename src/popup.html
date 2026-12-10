@@ -1463,7 +1463,7 @@
 							<i class="setting-icon fas fa-clock"></i>
 							<div class="setting-info">
 								<div class="setting-label" data-i18n="labelAlwaysShowButton">Always Show Skip Button</div>
-								<div class="setting-description" data-i18n="descAlwaysShowButton">Skip 90s if no OP/ED is playing</div>
+								<div class="setting-description" data-i18n="descAlwaysShowButton">Show manual skip when no OP/ED is playing</div>
 							</div>
 							<label class="toggle">
 								<input type="checkbox" id="alwaysShowButton" />
@@ -1645,10 +1645,18 @@
 						<div class="setting-row">
 							<i class="setting-icon fas fa-arrows-left-right"></i>
 							<div class="setting-info">
-								<div class="setting-label" data-i18n="labelSkipOffset">Skip Offset</div>
-								<div class="setting-description" data-i18n="descSkipOffset">Seconds to add after skip</div>
+								<div class="setting-label" data-i18n="labelSkipOffset">OP/ED Skip Offset</div>
+								<div class="setting-description" data-i18n="descSkipOffset">Seconds added after OP/ED/Recap skips</div>
 							</div>
 							<input type="number" id="skipOffset" class="number-input" min="-10" max="10" step="0.5" />
+						</div>
+						<div class="setting-row">
+							<i class="setting-icon fas fa-forward-fast"></i>
+							<div class="setting-info">
+								<div class="setting-label" data-i18n="labelManualSkipDuration">Manual Skip Duration</div>
+								<div class="setting-description" data-i18n="descManualSkipDuration">Seconds to jump when no OP/ED is active</div>
+							</div>
+							<input type="number" id="manualSkipDuration" class="number-input" min="5" max="180" step="1" />
 						</div>
 					</div>
 				</div>
