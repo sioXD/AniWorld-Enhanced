@@ -33,7 +33,7 @@ async function updateToolbarIcon(theme) {
 // Bump this integer whenever a future release should reset every user's
 // settings back to DEFAULT_SETTINGS once. Leave it unchanged between normal
 // releases so user preferences are preserved.
-const SETTINGS_VERSION = 1;
+const SETTINGS_VERSION = 2;
 
 async function migrateSettings() {
 	try {
