@@ -289,17 +289,9 @@
        ============================================ */
 			.content {
 				margin: 0 10px 10px;
-				/* Fixed band of panel colour above the scroll area, so scrolled rows are
-         clipped below the concave fillets instead of right at their base. */
-				border-top: 10px solid var(--bg-secondary);
-				border-bottom: 10px solid var(--bg-secondary);
-				padding: 4px 12px 12px;
-				/* Popups are capped at 600px: header + tabs + footer need room */
-				max-height: 360px;
-				overflow-x: hidden;
-				overflow-y: auto;
 				background: var(--bg-secondary);
 				border-radius: 0 0 14px 14px;
+				overflow: hidden;
 				transition:
 					border-top-left-radius 0.28s cubic-bezier(0.32, 0.72, 0, 1),
 					border-top-right-radius 0.28s cubic-bezier(0.32, 0.72, 0, 1);
@@ -307,8 +299,67 @@
 				z-index: 1;
 			}
 
-			body[data-theme="classic"] .content {
-				padding: 4px 16px 16px;
+			.content-scroll {
+				padding: 14px 12px 20px;
+				/* Popups are capped at 600px: header + tabs + content + footer need room */
+				max-height: 360px;
+				overflow-x: hidden;
+				overflow-y: auto;
+			}
+
+			body[data-theme="classic"] .content-scroll {
+				padding: 14px 16px 24px;
+			}
+
+			/* Progressive top/bottom scroll blur & fade indicators */
+			.content::before,
+			.content::after {
+				content: "";
+				position: absolute;
+				left: 0;
+				right: 8px;
+				pointer-events: none;
+				z-index: 5;
+				opacity: 0;
+				transition: opacity 0.2s ease;
+			}
+
+			.content::before {
+				top: 0;
+				height: 22px;
+				background: linear-gradient(
+					to bottom,
+					var(--bg-secondary) 0%,
+					color-mix(in srgb, var(--bg-secondary) 60%, transparent) 45%,
+					transparent 100%
+				);
+				backdrop-filter: blur(2px);
+				-webkit-backdrop-filter: blur(2px);
+				mask-image: linear-gradient(to bottom, #000 20%, transparent 100%);
+				-webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent 100%);
+			}
+
+			.content::after {
+				bottom: 0;
+				height: 28px;
+				background: linear-gradient(
+					to top,
+					var(--bg-secondary) 0%,
+					color-mix(in srgb, var(--bg-secondary) 60%, transparent) 45%,
+					transparent 100%
+				);
+				backdrop-filter: blur(2px);
+				-webkit-backdrop-filter: blur(2px);
+				mask-image: linear-gradient(to top, #000 20%, transparent 100%);
+				-webkit-mask-image: linear-gradient(to top, #000 20%, transparent 100%);
+			}
+
+			.content.can-scroll-up::before {
+				opacity: 1;
+			}
+
+			.content.can-scroll-down::after {
+				opacity: 1;
 			}
 
 			/* The active tab is flush with one side of the panel, so that top corner
@@ -556,6 +607,8 @@
 
 			@media (prefers-reduced-motion: reduce) {
 				.content,
+				.content::before,
+				.content::after,
 				.tabs.tabs-ready .tab-indicator {
 					transition: none;
 				}
@@ -1392,6 +1445,7 @@
 			</button>
 		</div>
 		<div class="content">
+			<div class="content-scroll">
 			<div
 				class="tab-panel active"
 				id="panel-general"
@@ -1681,18 +1735,19 @@
 					</div>
 				</div>
 			</div>
+			</div>
 		</div>
 
 		<div class="footer">
 			<span class="footer-updated">
-				<span data-i18n="footerUpdatedOn">upgraded on</span> <span id="releaseDate">24.12.2026</span>
+				<span data-i18n="footerUpdatedOn">upgraded on</span> <span id="releaseDate">28.12.2026</span>
 			</span>
 			<div class="footer-right">
 				<span class="save-indicator" id="saveIndicator">
 					<i class="fas fa-check"></i>
 					<span data-i18n="footerSaved">Saved</span>
 				</span>
-				<span id="version" class="version">v2.0.3</span>
+				<span id="version" class="version">v2.0.4</span>
 			</div>
 		</div>
 

@@ -389,13 +389,41 @@ function updateDependentSettings() {
 	});
 }
 
+// Toggle top/bottom scroll blur indicators based on current scroll position
+function updateScrollIndicators() {
+	const contentEl = document.querySelector(".content");
+	const scrollEl = document.querySelector(".content-scroll") || contentEl;
+	if (!contentEl || !scrollEl) return;
+
+	const canScrollUp = scrollEl.scrollTop > 1;
+	const canScrollDown = scrollEl.scrollTop + scrollEl.clientHeight < scrollEl.scrollHeight - 1;
+	contentEl.classList.toggle("can-scroll-up", canScrollUp);
+	contentEl.classList.toggle("can-scroll-down", canScrollDown);
+}
+
+function initScrollIndicators() {
+	const scrollEl = document.querySelector(".content-scroll") || document.querySelector(".content");
+	if (!scrollEl) return;
+
+	scrollEl.addEventListener("scroll", updateScrollIndicators, { passive: true });
+
+	if (typeof ResizeObserver === "function") {
+		const observer = new ResizeObserver(updateScrollIndicators);
+		observer.observe(scrollEl);
+		document.querySelectorAll(".tab-panel").forEach((panel) => observer.observe(panel));
+	}
+
+	updateScrollIndicators();
+	requestAnimationFrame(updateScrollIndicators);
+}
+
 // Tab navigation: exactly one panel is visible at a time, with a sliding
 // active-tab indicator and directional panel slide on tab change.
 function initTabs() {
 	const tabList = document.querySelector(".tabs");
 	const tabs = Array.from(document.querySelectorAll(".tab"));
 	const panels = Array.from(document.querySelectorAll(".tab-panel"));
-	const contentEl = document.querySelector(".content");
+	const scrollEl = document.querySelector(".content-scroll") || document.querySelector(".content");
 	if (!tabs.length || !panels.length) return;
 
 	if (tabList) {
@@ -435,9 +463,11 @@ function initTabs() {
 			}
 		});
 
-		if (contentEl && animate) {
-			contentEl.scrollTop = 0;
+		if (scrollEl && animate) {
+			scrollEl.scrollTop = 0;
 		}
+		updateScrollIndicators();
+		requestAnimationFrame(updateScrollIndicators);
 	}
 
 	tabs.forEach((tab) => {
@@ -581,6 +611,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 	renderDefaultSettings();
 	renderVersion();
 	initTabs();
+	initScrollIndicators();
 
 	// Load theme and language immediately to prevent flash
 	try {
@@ -594,6 +625,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 		document.body.setAttribute("data-theme", DEFAULT_SETTINGS.uiTheme);
 		applyTranslations(DEFAULT_SETTINGS.language);
 	}
+	updateScrollIndicators();
 
 	loadSettings();
 	initColorPicker();
