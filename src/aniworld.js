@@ -1317,15 +1317,15 @@
 				saveInlineStyle(container);
 				container.style.cssText =
 					"display:block !important;position:fixed !important;inset:0 !important;" +
-					"z-index:2147483647 !important;width:100vw !important;height:100vh !important;" +
+					"z-index:2147483647 !important;width:100vw !important;height:100vh !important;height:100dvh !important;" +
 					"padding:0 !important;margin:0 !important;overflow:hidden !important;background:#000 !important;";
 			}
 			if (iframe) {
 				saveInlineStyle(iframe);
 				iframe.style.cssText =
 					"display:block !important;position:fixed !important;inset:0 !important;" +
-					"width:100vw !important;height:100vh !important;min-width:100vw !important;min-height:100vh !important;" +
-					"max-width:100vw !important;max-height:100vh !important;border:0 !important;margin:0 !important;padding:0 !important;" +
+					"width:100vw !important;height:100vh !important;height:100dvh !important;min-width:100vw !important;min-height:100vh !important;min-height:100dvh !important;" +
+					"max-width:100vw !important;max-height:100vh !important;max-height:100dvh !important;border:0 !important;margin:0 !important;padding:0 !important;" +
 					"z-index:2147483647 !important;";
 			}
 		} else {

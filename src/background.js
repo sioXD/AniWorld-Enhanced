@@ -473,7 +473,11 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 			case "setWindowFullscreen":
 				// Browser-window fullscreen needs no user gesture and survives the
 				// player frame navigating to the next episode (DOM fullscreen does not).
+				// Firefox for Android does not expose `browser.windows`.
 				try {
+					if (!browser.windows?.get || !browser.windows?.update) {
+						return { error: "Windows API unavailable" };
+					}
 					const windowId = sender.tab?.windowId;
 					if (windowId === undefined) return { error: "No window" };
 					if (message.fullscreen) {

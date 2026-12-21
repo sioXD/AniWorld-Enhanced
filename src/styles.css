@@ -1378,3 +1378,118 @@ html.aniskip-cursor-hidden .jwplayer * {
 #aniskip-submit-panel {
 	animation: slideUp 0.3s ease;
 }
+
+/* ===================== */
+/* Mobile / Compact Mode */
+/* ===================== */
+@media (max-width: 600px) {
+	.aniskip-toggle-btn {
+		top: 10px;
+		right: 10px;
+		width: 32px;
+		height: 32px;
+		border-radius: 10px;
+	}
+
+	.aniskip-toggle-btn svg {
+		width: 16px;
+		height: 16px;
+	}
+
+	/* Floating speed control top-right next to info toggle so the bottom seekbar
+	   keeps full width in portrait mobile mode */
+	#aniskip-container #aniskip-speed-control {
+		top: 10px;
+		right: 48px;
+		width: 104px;
+		gap: 3px;
+	}
+
+	#aniskip-container .aniskip-speed-btn {
+		width: 28px;
+		height: 32px;
+		font-size: 16px;
+	}
+
+	#aniskip-container .aniskip-speed-btn svg {
+		width: 14px;
+		height: 14px;
+	}
+
+	#aniskip-container .aniskip-speed-display {
+		height: 32px;
+		padding: 0 6px;
+		font-size: 12px;
+	}
+
+	/* Keep next-episode icon compact inside narrow control bars */
+	.jw-controlbar .aniskip-next-episode-btn {
+		padding-left: 4px !important;
+		padding-right: 4px !important;
+	}
+
+	/* Compact skip pill, countdown & confirm card so nothing overflows portrait width */
+	#aniskip-skip-button {
+		right: 10px;
+		min-width: 108px;
+		min-height: 42px;
+		max-width: calc(100vw - 20px);
+	}
+
+	#aniskip-skip-button.aniskip-skip-docked {
+		bottom: 16px;
+	}
+
+	.aniskip-skip-main {
+		height: 40px;
+		padding: 6px 10px;
+		gap: 6px;
+	}
+
+	.aniskip-skip-text {
+		font-size: 13px;
+	}
+
+	.aniskip-skip-type {
+		font-size: 10px;
+		padding: 3px 8px;
+	}
+
+	.aniskip-ending-countdown-top {
+		padding: 7px 7px 7px 10px;
+		gap: 6px;
+	}
+
+	.aniskip-ending-countdown-label,
+	.aniskip-ending-countdown-sec {
+		font-size: 11px;
+	}
+
+	.aniskip-skip-confirm-header {
+		padding: 8px 10px 6px;
+	}
+
+	.aniskip-skip-confirm-text {
+		font-size: 11px;
+	}
+
+	.aniskip-skip-confirm-actions {
+		padding: 0 8px 8px;
+		gap: 5px;
+	}
+
+	.aniskip-confirm-btn {
+		font-size: 11px;
+		height: 26px;
+		padding: 0 8px;
+	}
+
+	/* Responsive AniSkip panel */
+	#aniskip-panel {
+		top: 48px;
+		right: 10px;
+		width: min(320px, calc(100vw - 20px));
+		max-height: calc(100vh - 60px);
+		max-height: calc(100dvh - 60px);
+	}
+}

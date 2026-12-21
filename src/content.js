@@ -546,14 +546,22 @@
 			control.classList.add(`theme-${theme || DEFAULT_SETTINGS.uiTheme}`);
 		}
 
+		const COMPACT_CONTROLBAR_MAX_WIDTH = 600;
+
+		function isCompactPlayerWidth() {
+			return window.innerWidth <= COMPACT_CONTROLBAR_MAX_WIDTH;
+		}
+
 		// Mount the speed control inside JWPlayer's control bar between volume and
-		// time so it inherits control bar auto-hide and never overlaps Firefox's
-		// native Picture-in-Picture toggle.
+		// time on wide viewports so it inherits control bar auto-hide and never
+		// overlaps Firefox's native Picture-in-Picture toggle. On narrow/portrait
+		// mobile viewports, keep it floating top-right next to the info toggle so
+		// the seekbar in the bottom control bar stays wide and usable.
 		function mountSpeedControl() {
 			const control = state.ui.speedControl;
 			if (!control) return;
 
-			if (!state.settings.showSpeedControl) {
+			if (!state.settings.showSpeedControl || isCompactPlayerWidth()) {
 				if (state.ui.container && control.parentNode !== state.ui.container) {
 					state.ui.container.appendChild(control);
 				}
@@ -956,6 +964,7 @@
 			state.ui.syncWithPlayerControls = syncWithPlayerControls;
 			syncWithPlayerControls();
 			setInterval(syncWithPlayerControls, 200);
+			window.addEventListener("resize", syncWithPlayerControls);
 
 			let lastPointerX = null;
 			let lastPointerY = null;
@@ -1614,14 +1623,17 @@
 		}
 
 		function measureCollapsedSkipWidth(skipButton) {
+			const compact = isCompactPlayerWidth();
+			const minW = compact ? 108 : 128;
 			const mainEl = skipButton?.querySelector(".aniskip-skip-main");
-			if (!mainEl) return 128;
+			if (!mainEl) return minW;
 			const textEl = mainEl.querySelector(".aniskip-skip-text");
 			const typeEl = mainEl.querySelector(".aniskip-skip-type");
 			const textW = textEl ? textEl.getBoundingClientRect().width : 0;
 			const typeW = typeEl ? typeEl.getBoundingClientRect().width : 0;
-			// 14px left + 14px right padding + 8px gap + 2px border
-			return Math.max(128, Math.ceil(textW + typeW + 38));
+			// horizontal padding + gap + 2px border
+			const chromeW = compact ? 28 : 38;
+			return Math.max(minW, Math.ceil(textW + typeW + chromeW));
 		}
 
 		function stopEndingCountdown(dismiss = false) {
@@ -2177,10 +2189,21 @@
 			});
 		}
 
-		// Route every fullscreen click to the parent document. A window-level capture
-		// listener sees the event before JWPlayer's own handlers (which would try to
-		// enter iframe fullscreen), however often JWPlayer re-renders its controls.
+		function isCoarsePointerDevice() {
+			try {
+				return window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(pointer: fine)").matches;
+			} catch (e) {
+				return false;
+			}
+		}
+
+		// Route desktop fullscreen clicks to the parent document (preserves fullscreen
+		// across in-page episode switches and hides Zen Browser chrome). On touch /
+		// mobile devices, let JWPlayer handle native iframe fullscreen directly so
+		// touch taps keep synchronous user activation (required on Firefox for Android
+		// for true system fullscreen & landscape rotation).
 		let fullscreenRoutingInstalled = false;
+		let lastTouchFullscreenTs = 0;
 		function setupFullscreenButton() {
 			if (fullscreenRoutingInstalled) return;
 			fullscreenRoutingInstalled = true;
@@ -2192,6 +2215,21 @@
 						type,
 						(event) => {
 							if (!event.target?.closest?.(selector)) return;
+
+							const isTouchEvent =
+								type === "touchstart" ||
+								type === "touchend" ||
+								event.pointerType === "touch" ||
+								isCoarsePointerDevice() ||
+								Date.now() - lastTouchFullscreenTs < 800;
+
+							if (isTouchEvent && !state.topFullscreen) {
+								if (type === "touchstart" || type === "touchend" || event.pointerType === "touch") {
+									lastTouchFullscreenTs = Date.now();
+								}
+								return;
+							}
+
 							event.preventDefault();
 							event.stopImmediatePropagation();
 							if (type === "click") requestFullscreen();
