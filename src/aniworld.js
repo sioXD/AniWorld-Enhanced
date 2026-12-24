@@ -443,8 +443,12 @@
 		if (iframe.hasAttribute("allowfullscreen")) {
 			iframe.removeAttribute("allowfullscreen");
 		}
-		if (iframe.getAttribute("allow") !== "autoplay; fullscreen") {
-			iframe.setAttribute("allow", "autoplay; fullscreen");
+		// Wildcards (*) are required because AniWorld's /r?t=... iframe redirects
+		// cross-origin to VOE mirror domains; without '*', Permissions Policy
+		// restricts fullscreen & autoplay to aniworld.to only, breaking mobile
+		// native fullscreen inside the VOE iframe.
+		if (iframe.getAttribute("allow") !== "autoplay *; fullscreen *") {
+			iframe.setAttribute("allow", "autoplay *; fullscreen *");
 		}
 	}
 

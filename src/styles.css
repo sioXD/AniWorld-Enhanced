@@ -1428,6 +1428,46 @@ html.aniskip-cursor-hidden .jwplayer * {
 		padding-right: 4px !important;
 	}
 
+	/* Stack the seekbar onto its own full-width row above the control buttons in
+	   portrait / narrow viewports so scrubbing stays wide and thumb-friendly. */
+	.jw-controlbar {
+		height: auto !important;
+		padding-top: 4px !important;
+	}
+
+	.jw-controlbar .jw-button-container {
+		flex-wrap: wrap !important;
+		height: auto !important;
+		padding: 2px 10px 6px !important;
+		row-gap: 2px !important;
+	}
+
+	.jw-controlbar .jw-button-container > .jw-slider-time {
+		order: -1 !important;
+		flex: 1 0 100% !important;
+		width: 100% !important;
+		max-width: 100% !important;
+		height: 26px !important;
+		padding: 0 4px !important;
+		margin: 0 !important;
+	}
+
+	.jw-controlbar .jw-button-container > .jw-text-duration {
+		margin-right: auto !important;
+	}
+
+	.jw-controlbar .jw-button-container > .jw-icon {
+		height: 36px !important;
+	}
+
+	.jw-controlbar .jw-button-container > .jw-icon-volume,
+	.jw-controlbar .jw-button-container > .jw-icon-settings,
+	.jw-controlbar .jw-button-container > .jw-icon-fullscreen,
+	.jw-controlbar .jw-button-container > .aniskip-next-episode-btn {
+		min-width: 34px !important;
+		justify-content: center !important;
+	}
+
 	/* Compact skip pill, countdown & confirm card so nothing overflows portrait width */
 	#aniskip-skip-button {
 		right: 10px;
