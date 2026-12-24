@@ -458,6 +458,15 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 				if (message.settings.uiTheme) {
 					await updateToolbarIcon(message.settings.uiTheme);
 				}
+				if (message.broadcast) {
+					try {
+						const tabs = await browser.tabs.query({});
+						for (const tab of tabs) {
+							if (sender?.tab && tab.id === sender.tab.id) continue;
+							browser.tabs.sendMessage(tab.id, { action: "settingsUpdated", settings: message.settings }).catch(() => {});
+						}
+					} catch (e) {}
+				}
 				return { success: true };
 
 			case "getAnimeCache":

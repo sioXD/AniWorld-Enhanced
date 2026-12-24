@@ -188,6 +188,23 @@
 				panelSubmit: "Submit",
 				panelRefresh: "Refresh",
 				panelCancel: "Cancel",
+				toggleBtnTitle: "AniWorld Enhanced Settings",
+				tabSettings: "Settings",
+				tabAniSkip: "AniSkip",
+				sectionAutoSkip: "Auto-Skip",
+				sectionPlayback: "Playback",
+				qsAutoSkipOp: "Auto-Skip Intro",
+				qsAutoSkipEd: "Auto-Skip Outro",
+				qsAutoSkipRecap: "Auto-Skip Recap",
+				qsNextEpisode: "Next Episode (Autoplay)",
+				qsEndingCountdown: "Outro Countdown (10s)",
+				summarySkipsSingle: "1 Skip",
+				summarySkipsPlural: "$1 Skips",
+				summaryNoSkips: "No skips",
+				summaryLoading: "Loading...",
+				summaryUnknown: "Unknown episode",
+				summaryOpenAniSkip: "Open AniSkip details",
+				summaryMovieLabel: "Movie $1",
 				voteUpvote: "Upvote",
 				voteDownvote: "Downvote",
 				skipConfirmSave: "Save as $1 with AniSkip?",
@@ -250,6 +267,23 @@
 				panelSubmit: "Einreichen",
 				panelRefresh: "Aktualisieren",
 				panelCancel: "Abbrechen",
+				toggleBtnTitle: "AniWorld Enhanced Einstellungen",
+				tabSettings: "Einstellungen",
+				tabAniSkip: "AniSkip",
+				sectionAutoSkip: "Auto-Skip",
+				sectionPlayback: "Wiedergabe",
+				qsAutoSkipOp: "Intro überspringen",
+				qsAutoSkipEd: "Outro überspringen",
+				qsAutoSkipRecap: "Recap überspringen",
+				qsNextEpisode: "Nächste Folge (Autoplay)",
+				qsEndingCountdown: "Outro-Countdown (10s)",
+				summarySkipsSingle: "1 Skip",
+				summarySkipsPlural: "$1 Skips",
+				summaryNoSkips: "Keine Skips",
+				summaryLoading: "Lädt...",
+				summaryUnknown: "Unbekannte Folge",
+				summaryOpenAniSkip: "AniSkip-Details öffnen",
+				summaryMovieLabel: "Film $1",
 				voteUpvote: "Positiv bewerten",
 				voteDownvote: "Negativ bewerten",
 				skipConfirmSave: "$1 bei AniSkip speichern?",
@@ -773,47 +807,117 @@
           <span class="aniskip-skip-type"></span>
         </div>
       </div>
-      <div id="aniskip-panel" class="aniskip-hidden">
+      <div id="aniskip-panel" class="aniskip-hidden" data-active-tab="settings">
         <div class="aniskip-panel-header">
-          <span class="aniskip-brand"><span class="aniskip-brand-ani">Ani</span><span class="aniskip-brand-world">World</span> <span class="aniskip-brand-enhanced">Enhanced</span></span>
-          <button id="aniskip-close-panel" class="aniskip-icon-btn">×</button>
+          <div class="aniskip-header-brand">
+            <span class="aniskip-logo-badge" aria-hidden="true">AE</span>
+            <span class="aniskip-brand"><span class="aniskip-brand-ani">Ani</span><span class="aniskip-brand-world">World</span><span class="aniskip-brand-enhanced">Enhanced</span></span>
+          </div>
+          <button id="aniskip-close-panel" class="aniskip-icon-btn" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="aniskip-tabs" role="tablist">
+          <div class="aniskip-tab-indicator" aria-hidden="true"></div>
+          <button class="aniskip-tab is-active" type="button" role="tab" aria-selected="true" data-tab="settings">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="currentColor"/></svg>
+            <span data-i18n="tabSettings">Settings</span>
+          </button>
+          <button class="aniskip-tab" type="button" role="tab" aria-selected="false" data-tab="aniskip">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span data-i18n="tabAniSkip">AniSkip</span>
+            <span id="aniskip-tab-badge" class="aniskip-tab-badge aniskip-hidden">0</span>
+          </button>
         </div>
         <div class="aniskip-panel-content">
-          <div id="aniskip-status">Initializing...</div>
-          <div id="aniskip-anime-info" class="aniskip-hidden">
-            <div class="aniskip-info-row"><span class="aniskip-label" data-i18n="panelAnime">Anime:</span><span id="aniskip-anime-name">-</span></div>
-            <div class="aniskip-info-row"><span class="aniskip-label" data-i18n="panelSeason">Season:</span><span id="aniskip-season-num">-</span></div>
-            <div class="aniskip-info-row"><span class="aniskip-label" data-i18n="panelEpisode">Episode:</span><span id="aniskip-episode-num">-</span></div>
-            <div class="aniskip-info-row"><span class="aniskip-label" data-i18n="panelMalId">MAL ID:</span><span id="aniskip-mal-id">-</span><button id="aniskip-change-anime" class="aniskip-small-btn" data-i18n="panelChange">Change</button></div>
+          <div class="aniskip-tab-panel is-active" data-tab-panel="settings">
+            <button id="aniskip-summary-card" class="aniskip-summary-card" type="button" title="Open AniSkip details" data-i18n-title="summaryOpenAniSkip">
+              <div class="aniskip-summary-main">
+                <div id="aniskip-summary-title" class="aniskip-summary-title">-</div>
+                <div class="aniskip-summary-sub">
+                  <span id="aniskip-summary-meta" class="aniskip-summary-meta">-</span>
+                  <span id="aniskip-summary-badge" class="aniskip-summary-badge" data-state="loading">Loading...</span>
+                </div>
+              </div>
+              <svg class="aniskip-summary-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div class="aniskip-section">
+              <div class="aniskip-section-header" data-i18n="sectionAutoSkip">Auto-Skip</div>
+              <label class="aniskip-setting-row">
+                <span class="aniskip-setting-label" data-i18n="qsAutoSkipOp">Auto-Skip Intro</span>
+                <span class="aniskip-switch">
+                  <input type="checkbox" data-setting="autoSkipOp">
+                  <span class="aniskip-switch-slider"></span>
+                </span>
+              </label>
+              <label class="aniskip-setting-row">
+                <span class="aniskip-setting-label" data-i18n="qsAutoSkipEd">Auto-Skip Outro</span>
+                <span class="aniskip-switch">
+                  <input type="checkbox" data-setting="autoSkipEd">
+                  <span class="aniskip-switch-slider"></span>
+                </span>
+              </label>
+              <label class="aniskip-setting-row">
+                <span class="aniskip-setting-label" data-i18n="qsAutoSkipRecap">Auto-Skip Recap</span>
+                <span class="aniskip-switch">
+                  <input type="checkbox" data-setting="autoSkipRecap">
+                  <span class="aniskip-switch-slider"></span>
+                </span>
+              </label>
+            </div>
+            <div class="aniskip-section">
+              <div class="aniskip-section-header" data-i18n="sectionPlayback">Playback</div>
+              <label class="aniskip-setting-row">
+                <span class="aniskip-setting-label" data-i18n="qsNextEpisode">Next Episode (Autoplay)</span>
+                <span class="aniskip-switch">
+                  <input type="checkbox" data-setting="nextEpisode">
+                  <span class="aniskip-switch-slider"></span>
+                </span>
+              </label>
+              <label class="aniskip-setting-row" data-depends-on="nextEpisode">
+                <span class="aniskip-setting-label" data-i18n="qsEndingCountdown">Outro Countdown (10s)</span>
+                <span class="aniskip-switch">
+                  <input type="checkbox" data-setting="endingCountdown">
+                  <span class="aniskip-switch-slider"></span>
+                </span>
+              </label>
+            </div>
           </div>
-          <div id="aniskip-segments" class="aniskip-hidden">
-            <div class="aniskip-label" data-i18n="panelSkipSegments">Skip Segments:</div>
-            <div id="aniskip-segments-list"></div>
-          </div>
-          <div id="aniskip-search-panel" class="aniskip-hidden">
-            <input type="text" id="aniskip-search-input" placeholder="Search anime..." data-i18n-placeholder="panelSearchPlaceholder">
-            <button id="aniskip-search-btn" class="aniskip-btn" data-i18n="panelSearchButton">Search</button>
-            <div id="aniskip-search-results"></div>
-          </div>
-          <div id="aniskip-submit-panel" class="aniskip-hidden">
-            <div class="aniskip-label" data-i18n="panelSubmitSkipTime">Submit Skip Time:</div>
-            <div class="aniskip-form-row"><label data-i18n="panelType">Type:</label><select id="aniskip-submit-type"><option value="op" data-i18n="typeOpening">Opening</option><option value="ed" data-i18n="typeEnding">Ending</option><option value="recap" data-i18n="typeRecap">Recap</option></select></div>
-            <div class="aniskip-form-row"><label data-i18n="panelStart">Start:</label><input type="text" id="aniskip-submit-start" placeholder="0:00"><button id="aniskip-set-start" class="aniskip-small-btn" data-i18n="panelSet">Set</button></div>
-            <div class="aniskip-form-row"><label data-i18n="panelEnd">End:</label><input type="text" id="aniskip-submit-end" placeholder="1:30"><button id="aniskip-set-end" class="aniskip-small-btn" data-i18n="panelSet">Set</button></div>
-            <button id="aniskip-submit-btn" class="aniskip-btn" data-i18n="panelSubmit">Submit</button>
+          <div class="aniskip-tab-panel" data-tab-panel="aniskip">
+            <div id="aniskip-status">Initializing...</div>
+            <div id="aniskip-anime-info" class="aniskip-section aniskip-hidden">
+              <div class="aniskip-info-row"><span class="aniskip-label" data-i18n="panelAnime">Anime:</span><span id="aniskip-anime-name">-</span></div>
+              <div class="aniskip-info-row"><span class="aniskip-label" data-i18n="panelSeason">Season:</span><span id="aniskip-season-num">-</span></div>
+              <div class="aniskip-info-row"><span class="aniskip-label" data-i18n="panelEpisode">Episode:</span><span id="aniskip-episode-num">-</span></div>
+              <div class="aniskip-info-row"><span class="aniskip-label" data-i18n="panelMalId">MAL ID:</span><span id="aniskip-mal-id">-</span><button id="aniskip-change-anime" class="aniskip-small-btn" type="button" data-i18n="panelChange">Change</button></div>
+            </div>
+            <div id="aniskip-segments" class="aniskip-hidden">
+              <div class="aniskip-label" data-i18n="panelSkipSegments">Skip Segments:</div>
+              <div id="aniskip-segments-list"></div>
+            </div>
+            <div id="aniskip-search-panel" class="aniskip-hidden">
+              <input type="text" id="aniskip-search-input" placeholder="Search anime..." data-i18n-placeholder="panelSearchPlaceholder">
+              <button id="aniskip-search-btn" class="aniskip-btn" type="button" data-i18n="panelSearchButton">Search</button>
+              <div id="aniskip-search-results"></div>
+            </div>
+            <div id="aniskip-submit-panel" class="aniskip-hidden">
+              <div class="aniskip-label" data-i18n="panelSubmitSkipTime">Submit Skip Time:</div>
+              <div class="aniskip-form-row"><label data-i18n="panelType">Type:</label><select id="aniskip-submit-type"><option value="op" data-i18n="typeOpening">Opening</option><option value="ed" data-i18n="typeEnding">Ending</option><option value="recap" data-i18n="typeRecap">Recap</option></select></div>
+              <div class="aniskip-form-row"><label data-i18n="panelStart">Start:</label><input type="text" id="aniskip-submit-start" placeholder="0:00"><button id="aniskip-set-start" class="aniskip-small-btn" type="button" data-i18n="panelSet">Set</button></div>
+              <div class="aniskip-form-row"><label data-i18n="panelEnd">End:</label><input type="text" id="aniskip-submit-end" placeholder="1:30"><button id="aniskip-set-end" class="aniskip-small-btn" type="button" data-i18n="panelSet">Set</button></div>
+              <button id="aniskip-submit-btn" class="aniskip-btn" type="button" data-i18n="panelSubmit">Submit</button>
+            </div>
           </div>
         </div>
-        <div class="aniskip-panel-footer">
-          <button id="aniskip-toggle-submit" class="aniskip-footer-btn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> <span data-i18n="panelSubmit">Submit</span></button>
-          <button id="aniskip-refresh" class="aniskip-footer-btn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg> <span data-i18n="panelRefresh">Refresh</span></button>
+        <div class="aniskip-panel-footer aniskip-hidden">
+          <button id="aniskip-toggle-submit" class="aniskip-footer-btn" type="button"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> <span data-i18n="panelSubmit">Submit</span></button>
+          <button id="aniskip-refresh" class="aniskip-footer-btn" type="button"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg> <span data-i18n="panelRefresh">Refresh</span></button>
         </div>
       </div>
       <div id="aniskip-next-episode-btn" class="jw-icon jw-icon-inline jw-button-color jw-reset aniskip-next-episode-btn aniskip-hidden" role="button" tabindex="0" aria-label="Next episode" aria-hidden="true">
         <svg class="jw-svg-icon aniskip-next-episode-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" focusable="false" aria-hidden="true"><path d="M40 45 L160 120 L40 195 Z"></path><rect x="176" y="45" width="28" height="150"></rect></svg>
         <div class="jw-reset-text jw-tooltip aniskip-next-episode-tooltip" dir="auto"><div class="jw-text">Next episode</div></div>
       </div>
-      <button id="aniskip-toggle-btn" class="aniskip-toggle-btn" type="button" title="AniSkip">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <button id="aniskip-toggle-btn" class="aniskip-toggle-btn" type="button" title="AniWorld Enhanced Settings" data-i18n-title="toggleBtnTitle" aria-label="AniWorld Enhanced Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="currentColor"/></svg>
       </button>
       <div id="aniskip-speed-control" class="jw-reset aniskip-speed-control aniskip-hidden">
         <button id="aniskip-speed-minus" class="aniskip-speed-btn" type="button" aria-label="Decrease speed"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="12" x2="20" y2="12"/></svg></button>
@@ -994,22 +1098,87 @@
 				scheduleCursorHide();
 			}
 
-			container.querySelector("#aniskip-toggle-btn").addEventListener("click", () => {
-				state.ui.panel.classList.toggle("aniskip-hidden");
-				if (!state.ui.panel.classList.contains("aniskip-hidden")) {
+			const toggleBtnEl = container.querySelector("#aniskip-toggle-btn");
+			const panelFooterEl = container.querySelector(".aniskip-panel-footer");
+
+			function setPanelTab(tabName) {
+				const targetTab = tabName === "aniskip" ? "aniskip" : "settings";
+				state.ui.panel.dataset.activeTab = targetTab;
+				state.ui.panel.querySelectorAll(".aniskip-tab").forEach((btn) => {
+					const isActive = btn.dataset.tab === targetTab;
+					btn.classList.toggle("is-active", isActive);
+					btn.setAttribute("aria-selected", String(isActive));
+				});
+				state.ui.panel.querySelectorAll(".aniskip-tab-panel").forEach((panel) => {
+					panel.classList.toggle("is-active", panel.dataset.tabPanel === targetTab);
+				});
+				if (panelFooterEl) {
+					panelFooterEl.classList.toggle("aniskip-hidden", targetTab !== "aniskip");
+				}
+			}
+
+			function setPanelOpen(open) {
+				state.ui.panel.classList.toggle("aniskip-hidden", !open);
+				toggleBtnEl.classList.toggle("aniskip-toggle-open", open);
+				toggleBtnEl.setAttribute("aria-expanded", String(open));
+				if (open) {
+					syncQuickSettingsUI();
+					updatePanelSummary();
 					showCursor();
 				} else {
 					scheduleCursorHide();
 				}
+				state.ui.syncWithPlayerControls?.();
+			}
+
+			state.ui.setPanelTab = setPanelTab;
+			state.ui.setPanelOpen = setPanelOpen;
+
+			toggleBtnEl.addEventListener("click", (e) => {
+				e.stopPropagation();
+				setPanelOpen(state.ui.panel.classList.contains("aniskip-hidden"));
 			});
 			state.ui.nextEpisodeButton.addEventListener("click", (event) => {
 				event.stopPropagation();
 				requestNextEpisode(true);
 			});
-			container.querySelector("#aniskip-close-panel").addEventListener("click", () => {
-				state.ui.panel.classList.add("aniskip-hidden");
-				scheduleCursorHide();
+			container.querySelector("#aniskip-close-panel").addEventListener("click", (e) => {
+				e.stopPropagation();
+				setPanelOpen(false);
 			});
+			state.ui.panel.addEventListener("click", (e) => {
+				e.stopPropagation();
+			});
+			state.ui.panel.querySelectorAll(".aniskip-tab").forEach((btn) => {
+				btn.addEventListener("click", () => setPanelTab(btn.dataset.tab));
+			});
+			container.querySelector("#aniskip-summary-card").addEventListener("click", () => {
+				setPanelTab("aniskip");
+			});
+			state.ui.panel.querySelectorAll("input[data-setting]").forEach((input) => {
+				input.addEventListener("change", () => {
+					const key = input.dataset.setting;
+					if (!key) return;
+					const nextSettings = { ...state.settings, [key]: input.checked };
+					applySettingsUpdate(nextSettings);
+					browser.runtime
+						.sendMessage({ action: "saveSettings", settings: nextSettings, broadcast: true })
+						.catch((err) => console.warn("VOE AniSkip: Failed to save quick setting", err));
+				});
+			});
+
+			document.addEventListener(
+				"pointerdown",
+				(e) => {
+					if (state.ui.panel.classList.contains("aniskip-hidden")) return;
+					if (state.ui.panel.contains(e.target) || toggleBtnEl.contains(e.target)) return;
+					setPanelOpen(false);
+				},
+				true,
+			);
+
+			syncQuickSettingsUI();
+			updatePanelSummary("loading");
 			state.skipButtonHovered = false;
 			const skipButtonEl = container.querySelector("#aniskip-skip-button");
 			skipButtonEl.addEventListener("click", skipCurrent);
@@ -1091,6 +1260,12 @@
 					}
 					if (isSpeedControl(e)) {
 						e.stopPropagation();
+						return;
+					}
+					if (e.key === "Escape" && state.ui.panel && !state.ui.panel.classList.contains("aniskip-hidden")) {
+						e.preventDefault();
+						e.stopImmediatePropagation();
+						state.ui.setPanelOpen?.(false);
 						return;
 					}
 					if (!isInsideContainer(e)) {
@@ -1187,6 +1362,89 @@
 			return container;
 		}
 
+		let panelSummaryState = "loading";
+
+		function syncQuickSettingsUI() {
+			const panel = state.ui.panel;
+			if (!panel) return;
+			panel.querySelectorAll("input[data-setting]").forEach((input) => {
+				const key = input.dataset.setting;
+				if (!key) return;
+				const val = state.settings?.[key];
+				input.checked = Boolean(val !== undefined ? val : DEFAULT_SETTINGS[key]);
+			});
+			panel.querySelectorAll(".aniskip-setting-row[data-depends-on]").forEach((row) => {
+				const depKey = row.dataset.dependsOn;
+				const depVal = state.settings?.[depKey];
+				const enabled = Boolean(depVal !== undefined ? depVal : DEFAULT_SETTINGS[depKey]);
+				const input = row.querySelector("input");
+				if (input) input.disabled = !enabled;
+				row.classList.toggle("is-disabled", !enabled);
+			});
+		}
+
+		function updatePanelSummary(nextState) {
+			if (nextState) panelSummaryState = nextState;
+			const panel = state.ui.panel;
+			if (!panel) return;
+
+			const titleEl = panel.querySelector("#aniskip-summary-title");
+			const metaEl = panel.querySelector("#aniskip-summary-meta");
+			const badgeEl = panel.querySelector("#aniskip-summary-badge");
+			const tabBadgeEl = panel.querySelector("#aniskip-tab-badge");
+
+			const nameElText = panel.querySelector("#aniskip-anime-name")?.textContent?.trim();
+			const title =
+				(nameElText && nameElText !== "-" ? nameElText : null) ||
+				state.animeInfo?.animeName ||
+				getMessage("summaryUnknown");
+			if (titleEl) titleEl.textContent = title;
+
+			if (metaEl) {
+				const ep = state.currentEpisode ?? state.animeInfo?.episode;
+				const rawSeason = state.animeInfo?.season;
+				if (ep !== null && ep !== undefined) {
+					if (rawSeason === 0) {
+						metaEl.textContent = getMessage("summaryMovieLabel").replace("$1", String(ep));
+					} else {
+						const s = String(rawSeason ?? state.currentSeason ?? 1).padStart(2, "0");
+						const e = String(ep).padStart(2, "0");
+						metaEl.textContent = `S${s} · E${e}`;
+					}
+					metaEl.classList.remove("aniskip-hidden");
+				} else {
+					metaEl.textContent = "";
+					metaEl.classList.add("aniskip-hidden");
+				}
+			}
+
+			const count = state.skipTimes?.length || 0;
+			if (badgeEl) {
+				if (count > 0) {
+					badgeEl.textContent =
+						count === 1
+							? getMessage("summarySkipsSingle")
+							: getMessage("summarySkipsPlural").replace("$1", String(count));
+					badgeEl.dataset.state = "found";
+				} else if (panelSummaryState === "loading") {
+					badgeEl.textContent = getMessage("summaryLoading");
+					badgeEl.dataset.state = "loading";
+				} else {
+					badgeEl.textContent = getMessage("summaryNoSkips");
+					badgeEl.dataset.state = "none";
+				}
+			}
+
+			if (tabBadgeEl) {
+				if (count > 0) {
+					tabBadgeEl.textContent = String(count);
+					tabBadgeEl.classList.remove("aniskip-hidden");
+				} else {
+					tabBadgeEl.classList.add("aniskip-hidden");
+				}
+			}
+		}
+
 		function updateStatus(message, isError = false) {
 			const statusEl = document.querySelector("#aniskip-status");
 			if (statusEl) {
@@ -1274,6 +1532,7 @@
 			document.querySelector("#aniskip-mal-id").textContent = malId;
 			document.querySelector("#aniskip-search-panel").classList.add("aniskip-hidden");
 			document.querySelector("#aniskip-anime-info").classList.remove("aniskip-hidden");
+			updatePanelSummary("loading");
 
 			// Write with the same info object the lookup used, so the cache key
 			// round-trips (and carries the season from the AniWorld page).
@@ -1290,10 +1549,12 @@
 		async function fetchSkipTimes() {
 			if (!state.currentMalId || !state.currentEpisode) {
 				updateStatus(getMessage("statusMissingInfo"));
+				updatePanelSummary("none");
 				return;
 			}
 
 			updateStatus(getMessage("statusFetching"));
+			updatePanelSummary("loading");
 
 			try {
 				const response = await browser.runtime.sendMessage({
@@ -1305,20 +1566,25 @@
 
 				if (response.error) {
 					updateStatus(`Error: ${response.error}`, true);
+					updatePanelSummary("none");
 					return;
 				}
 
 				if (!response.found || !response.results || response.results.length === 0) {
 					updateStatus(getMessage("statusNoSkipTimes"));
 					state.skipTimes = [];
+					renderSegments();
+					updatePanelSummary("none");
 				} else {
 					state.skipTimes = response.results;
 					updateStatus(getMessage("statusFoundSegments").replace("$1", state.skipTimes.length));
 					renderSegments();
 					addProgressBarMarkers();
+					updatePanelSummary("found");
 				}
 			} catch (error) {
 				updateStatus(getMessage("statusFailedToFetch"), true);
+				updatePanelSummary("none");
 			}
 		}
 
@@ -2739,11 +3005,13 @@
 							console.log("VOE AniSkip: No MAL search results, falling back to manual search");
 							updateStatus(getMessage("statusNotFound"));
 							document.querySelector("#aniskip-search-panel").classList.remove("aniskip-hidden");
+							updatePanelSummary("none");
 						}
 					}
 				} else {
 					updateStatus(getMessage("statusCouldNotParse"));
 					document.querySelector("#aniskip-search-panel").classList.remove("aniskip-hidden");
+					updatePanelSummary("none");
 				}
 
 				state.player.on("time", checkSkipSegments);
@@ -2793,58 +3061,65 @@
 			}
 		}
 
+		function applySettingsUpdate(newSettings) {
+			if (!newSettings) return;
+			state.settings = { ...state.settings, ...newSettings };
+			console.log("VOE AniSkip: Settings updated", state.settings);
+			updateNextEpisodeButtonLabel();
+			syncQuickSettingsUI();
+			if (state.ui.syncWithPlayerControls) state.ui.syncWithPlayerControls();
+
+			// Update theme class and labels on container
+			const container = document.getElementById("aniskip-container");
+			if (container) {
+				if (state.settings.uiTheme) {
+					container.className = `theme-${state.settings.uiTheme}${state.topFullscreen ? " aniskip-fullscreen" : ""}`;
+				}
+				applyPanelTranslations(container);
+				updatePanelSummary();
+			}
+
+			if (state.settings.uiTheme) {
+				updateSpeedControlTheme(state.settings.uiTheme);
+			}
+
+			// Update speed control visibility and control bar mount
+			const speedControl = state.ui.speedControl || document.getElementById("aniskip-speed-control");
+			if (speedControl) {
+				mountSpeedControl();
+				if (state.settings.showSpeedControl) {
+					speedControl.classList.remove("aniskip-hidden");
+				} else {
+					speedControl.classList.add("aniskip-hidden");
+				}
+			}
+
+			// Update skip button visibility
+			const skipButton = document.getElementById("aniskip-skip-button");
+			if (skipButton) {
+				if (
+					!state.settings.showButtons ||
+					state.settings.nextEpisode === false ||
+					state.settings.endingCountdown === false ||
+					state.settings.autoSkipEd
+				) {
+					stopEndingCountdown(false);
+				}
+				if (!state.settings.showButtons) {
+					state.activeSegmentId = null;
+					clearSkipPeek();
+					skipButton.classList.add("aniskip-hidden");
+				} else if (!state.settings.alwaysShowButton && skipButton.dataset.skipType === "manual-90") {
+					skipButton.classList.add("aniskip-hidden");
+				} else {
+					checkSkipSegments();
+				}
+			}
+		}
+
 		browser.runtime.onMessage.addListener((message) => {
 			if (message.action === "settingsUpdated") {
-				state.settings = message.settings;
-				console.log("VOE AniSkip: Settings updated", state.settings);
-				updateNextEpisodeButtonLabel();
-				if (state.ui.syncWithPlayerControls) state.ui.syncWithPlayerControls();
-
-				// Update theme class and labels on container
-				const container = document.getElementById("aniskip-container");
-				if (container) {
-					if (message.settings.uiTheme) {
-						container.className = `theme-${message.settings.uiTheme}${state.topFullscreen ? " aniskip-fullscreen" : ""}`;
-					}
-					applyPanelTranslations(container);
-				}
-
-				if (message.settings.uiTheme) {
-					updateSpeedControlTheme(message.settings.uiTheme);
-				}
-
-				// Update speed control visibility and control bar mount
-				const speedControl = state.ui.speedControl || document.getElementById("aniskip-speed-control");
-				if (speedControl) {
-					mountSpeedControl();
-					if (message.settings.showSpeedControl) {
-						speedControl.classList.remove("aniskip-hidden");
-					} else {
-						speedControl.classList.add("aniskip-hidden");
-					}
-				}
-
-				// Update skip button visibility
-				const skipButton = document.getElementById("aniskip-skip-button");
-				if (skipButton) {
-					if (
-						!message.settings.showButtons ||
-						message.settings.nextEpisode === false ||
-						message.settings.endingCountdown === false ||
-						message.settings.autoSkipEd
-					) {
-						stopEndingCountdown(false);
-					}
-					if (!message.settings.showButtons) {
-						state.activeSegmentId = null;
-						clearSkipPeek();
-						skipButton.classList.add("aniskip-hidden");
-					} else if (!message.settings.alwaysShowButton && skipButton.dataset.skipType === "manual-90") {
-						skipButton.classList.add("aniskip-hidden");
-					} else {
-						checkSkipSegments();
-					}
-				}
+				applySettingsUpdate(message.settings);
 			}
 		});
 
