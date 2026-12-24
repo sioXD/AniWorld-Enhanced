@@ -2189,25 +2189,26 @@
 			});
 		}
 
-		function isCoarsePointerDevice() {
-			try {
-				return window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(pointer: fine)").matches;
-			} catch (e) {
-				return false;
-			}
-		}
-
-		// Route desktop fullscreen clicks to the parent document (preserves fullscreen
-		// across in-page episode switches and hides Zen Browser chrome). On touch /
-		// mobile devices, let JWPlayer handle native iframe fullscreen directly so
-		// touch taps keep synchronous user activation (required on Firefox for Android
-		// for true system fullscreen & landscape rotation).
+		// Route both desktop and mobile fullscreen toggles to the parent AniWorld
+		// document so fullscreen is anchored on `.player-wrap` and survives in-page
+		// episode switches with unmuted autoplay (and hides Zen Browser chrome).
+		// On touchscreens, preventDefault() on touchstart/touchend suppresses the
+		// synthetic click event, so trigger directly on a clean touchend tap and
+		// debounce follow-up clicks.
 		let fullscreenRoutingInstalled = false;
-		let lastTouchFullscreenTs = 0;
+		let lastFullscreenToggleTs = 0;
+		let fullscreenTouchStart = null;
+		function triggerFullscreenToggle() {
+			const now = Date.now();
+			if (now - lastFullscreenToggleTs < 500) return;
+			lastFullscreenToggleTs = now;
+			requestFullscreen();
+		}
 		function setupFullscreenButton() {
 			if (fullscreenRoutingInstalled) return;
 			fullscreenRoutingInstalled = true;
-			const selector = '.jw-icon-fullscreen, .jw-tooltip-fullscreen, [aria-label="Fullscreen" i]';
+			const selector =
+				'.jw-icon-fullscreen, .jw-tooltip-fullscreen, [aria-label="Fullscreen" i], [aria-label="Vollbild" i]';
 
 			["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click", "dblclick"].forEach(
 				(type) => {
@@ -2216,23 +2217,27 @@
 						(event) => {
 							if (!event.target?.closest?.(selector)) return;
 
-							const isTouchEvent =
-								type === "touchstart" ||
-								type === "touchend" ||
-								event.pointerType === "touch" ||
-								isCoarsePointerDevice() ||
-								Date.now() - lastTouchFullscreenTs < 800;
-
-							if (isTouchEvent && !state.topFullscreen) {
-								if (type === "touchstart" || type === "touchend" || event.pointerType === "touch") {
-									lastTouchFullscreenTs = Date.now();
-								}
-								return;
+							if (type === "touchstart") {
+								const t = event.changedTouches?.[0] || event.touches?.[0];
+								fullscreenTouchStart = t ? { x: t.clientX, y: t.clientY } : null;
 							}
 
 							event.preventDefault();
 							event.stopImmediatePropagation();
-							if (type === "click") requestFullscreen();
+
+							if (type === "touchend") {
+								const t = event.changedTouches?.[0];
+								const moved =
+									fullscreenTouchStart && t
+										? Math.hypot(t.clientX - fullscreenTouchStart.x, t.clientY - fullscreenTouchStart.y)
+										: 0;
+								fullscreenTouchStart = null;
+								if (moved < 24) {
+									triggerFullscreenToggle();
+								}
+							} else if (type === "click") {
+								triggerFullscreenToggle();
+							}
 						},
 						true,
 					);

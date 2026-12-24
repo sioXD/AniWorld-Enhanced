@@ -887,6 +887,10 @@
 	}
 
 	function handlePlayerReady(sourceWindow) {
+		if (playerFullscreen) {
+			adaptPlayerLayout();
+			lockLandscapeIfMobile();
+		}
 		if (sourceWindow) {
 			try {
 				const info = parseAniWorldInfo();
@@ -1208,7 +1212,32 @@
 		adaptPlayerLayout();
 	}
 
-	function setPlayerFullscreen(on) {
+	function isMobileTouchDevice() {
+		try {
+			return window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(pointer: fine)").matches;
+		} catch (e) {
+			return false;
+		}
+	}
+
+	function lockLandscapeIfMobile() {
+		if (!isMobileTouchDevice() || !playerFullscreen || !document.fullscreenElement) return;
+		try {
+			const result = screen.orientation?.lock?.("landscape");
+			if (result && typeof result.catch === "function") {
+				result.catch(() => {});
+			}
+		} catch (e) {}
+	}
+
+	function unlockOrientationIfMobile() {
+		if (!isMobileTouchDevice()) return;
+		try {
+			screen.orientation?.unlock?.();
+		} catch (e) {}
+	}
+
+	function setPlayerFullscreen(on, sourceWindow = null) {
 		const prevMode = fullscreenMode;
 		playerFullscreen = on;
 		try {
@@ -1227,11 +1256,29 @@
 			if (target && typeof target.requestFullscreen === "function") {
 				fullscreenMode = "dom";
 				adaptPlayerLayout();
-				Promise.resolve(target.requestFullscreen()).catch((error) => {
-					if (!playerFullscreen || fullscreenMode !== "dom") return;
-					console.warn("VOE AniSkip: DOM fullscreen rejected, falling back to window fullscreen", error);
-					enterWindowFullscreenFallback();
-				});
+				Promise.resolve(target.requestFullscreen())
+					.then(() => {
+						if (!playerFullscreen || fullscreenMode !== "dom") return;
+						lockLandscapeIfMobile();
+					})
+					.catch((error) => {
+						if (!playerFullscreen || fullscreenMode !== "dom") return;
+						if (isMobileTouchDevice()) {
+							playerFullscreen = false;
+							fullscreenMode = null;
+							try {
+								sessionStorage.removeItem(FULLSCREEN_FLAG_KEY);
+							} catch (e) {}
+							adaptPlayerLayout();
+							const fallbackTarget = sourceWindow || findPlayerIframe()?.contentWindow;
+							try {
+								fallbackTarget?.postMessage({ type: "ANISKIP_FALLBACK_FULLSCREEN" }, "*");
+							} catch (e) {}
+							return;
+						}
+						console.warn("VOE AniSkip: DOM fullscreen rejected, falling back to window fullscreen", error);
+						enterWindowFullscreenFallback();
+					});
 			} else {
 				enterWindowFullscreenFallback();
 			}
@@ -1239,6 +1286,7 @@
 			fullscreenMode = null;
 			document.documentElement.classList.remove("aniskip-cursor-hidden");
 			clearTimeout(topCursorTimer);
+			unlockOrientationIfMobile();
 
 			if (document.fullscreenElement) {
 				document.exitFullscreen().catch(() => {});
@@ -1250,8 +1298,8 @@
 		}
 	}
 
-	function enterFullscreen() {
-		setPlayerFullscreen(!playerFullscreen);
+	function enterFullscreen(sourceWindow = null) {
+		setPlayerFullscreen(!playerFullscreen, sourceWindow);
 	}
 
 	// Leaving window fullscreen from outside (F11) must drop the layout too.
@@ -1341,6 +1389,10 @@
 		const curtain = document.getElementById("aniskip-autoplay-curtain");
 		if (curtain) {
 			curtain.classList.toggle("aniskip-curtain--fullscreen", playerFullscreen);
+		}
+
+		if (playerFullscreen) {
+			lockLandscapeIfMobile();
 		}
 
 		findPlayerIframes().forEach(notifyFullscreenState);
